@@ -91,28 +91,29 @@ const chapters = [['aegis','Aegis'],['netgrade','Netgrade'],['tools','Personal t
       <article class="tool" id="htb-tracker">
         <canvas data-art="book" aria-hidden="true"></canvas>
         <h3>htb-tracker</h3>
-        <p>A pentest tracker shaped like the way I actually work, instead of a generic checklist that assumes every box is the same.</p>
+        <p>The checklist I follow on every Hack The Box machine. Enter the target once and every command is filled in.</p>
         <details>
           <summary>Details</summary>
           <ul>
-          <li>Pick Linux or Windows/AD at the start, load only those phases</li>
-          <li>A notes field on every step, for credentials and commands</li>
-          <li>/etc/hosts helper that auto-fills the target IP</li>
-          <li>One-click Obsidian markdown export</li>
+          <li>Pick Linux or Windows / AD and see only those steps</li>
+          <li>Notes on every step, saved in your browser and nowhere else</li>
+          <li>Commands and the /etc/hosts line, ready to copy</li>
+          <li>One button copies the whole box to Obsidian</li>
         </ul>
         </details>
-        <footer><span>Vite · React · Pages</span><a href="https://certifa.github.io/htb-tracker">Live ↗</a></footer>
+        <footer><span>React · Vite</span><a href="https://certifa.net/htb-tracker/">Live ↗</a></footer>
       </article>
       <article class="tool" id="nmapfullscan">
         <canvas data-art="astrolabe" aria-hidden="true"></canvas>
         <h3>nmapfullscan</h3>
-        <p>Two passes instead of one. Sweep every TCP port, then only spend fingerprinting time on the ports that actually answered.</p>
+        <p>One command for the first scan of every box. It sweeps all TCP ports, then runs the slow checks only on the open ones.</p>
         <details>
           <summary>Details</summary>
           <ul>
-          <li>Reads Nmap’s grepable output, because regex on free text kept missing ports</li>
-          <li>safe / balanced / fast timing profiles</li>
-          <li>Timestamped text and XML, plus optional UDP top 100</li>
+          <li>Live output, and a short list of open ports at the end</li>
+          <li>Three speeds: safe, balanced and fast</li>
+          <li>Also checks the top 100 UDP ports</li>
+          <li>Saves everything as text and XML</li>
         </ul>
         </details>
         <footer><span>Python · Nmap</span><a href="https://github.com/Certifa/nmapfullscan">Source ↗</a></footer>
@@ -124,13 +125,14 @@ const chapters = [['aegis','Aegis'],['netgrade','Netgrade'],['tools','Personal t
         <details>
           <summary>Details</summary>
           <ul>
-          <li>Bash, Python, netcat and PHP payloads</li>
-          <li>--tun0 reads the VPN interface IP for you</li>
-          <li>Fully offline, nothing phones home</li>
-          <li>Authorised testing and labs only</li>
+          <li>Bash, Python, netcat, PHP and PowerShell</li>
+          <li>Reads your VPN address from tun0</li>
+          <li>Bash, Python and netcat tested on a real listener</li>
+          <li>Works offline, with no dependencies</li>
+          <li>For labs and authorised testing only</li>
         </ul>
         </details>
-        <footer><span>Python · Rich</span><a href="https://github.com/Certifa/ShellForge">Source ↗</a></footer>
+        <footer><span>Python</span><a href="https://github.com/Certifa/ShellForge">Source ↗</a></footer>
       </article>
     </div>
   </section>
