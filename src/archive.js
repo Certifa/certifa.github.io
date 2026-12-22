@@ -57,7 +57,7 @@ export function mount(root){
       store(viewKey,root.dataset.view)
     }
   })
-  changeLayout(read(viewKey,'list'))
+  changeLayout(read(viewKey,'gallery'))
   $('.controls').hidden=false
 
   function update(){
