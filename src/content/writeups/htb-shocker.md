@@ -127,7 +127,7 @@ Because `user.sh` is a CGI script, Apache converts every incoming HTTP header in
 
 The bug is in Bash itself. When Bash starts up it scans the environment, and if a variable's value looks like an exported function (`() { ... }`), it parses and defines it. In vulnerable versions, Bash doesn't stop parsing after the function body closes, it keeps going and **executes anything appended after it**, immediately, before the actual script runs.
 
-Put together: Apache runs a fresh Bash process to execute `user.sh` on every request, and that Bash inherits our attacker controlled header as an env var. So a crafted `User-Agent` value gets executed by Bash before `user.sh`'s own code runs. The vulnerability isn't in `user.sh` at all, it's in the interpreter that runs it.
+Put together: Apache runs a fresh Bash process to execute `user.sh` on every request, and that Bash inherits our attacker-controlled header as an env var. So a crafted `User-Agent` value gets executed by Bash before `user.sh`'s own code runs. The vulnerability isn't in `user.sh` at all, it's in the interpreter that runs it.
 
 ### Proving RCE
 
@@ -140,7 +140,7 @@ uid=1000(shelly) gid=1000(shelly) groups=1000(shelly),4(adm),24(cdrom),30(dip),4
 ```
 Breaking down the payload:
 
-- `() { :; }` → an empty, do nothing function. It's the bait: Bash recognises the `() { ... }` shape in an env var and enters the vulnerable function-parsing path. Without it, the payload is just an inert string.
+- `() { :; }` → an empty, do-nothing function. It's the bait: Bash recognises the `() { ... }` shape in an env var and enters the vulnerable function-parsing path. Without it, the payload is just an inert string.
 - `;` → the exact spot where patched Bash stops and vulnerable Bash keeps executing.
 - `echo; echo;`: prints blank lines so our output doesn't collide with the CGI response headers. **This matters in practice:** running the command bare (e.g. just `id` with no `/bin/bash -c` wrapper) returned a 500 Internal Server Error, because the command's output corrupted the CGI header/body structure Apache expects. The wrapper + echoes keep the response valid.
 - `/bin/bash -c "id"` → the command we actually want run on the server.
@@ -188,7 +188,7 @@ User shelly may run the following commands on Shocker:
 
 ### Why it works
 
-Perl isn't a shell, but it can *execute arbitrary commands*, including spawning one. Checking GTFOBins (https://gtfobins.org/gtfobins/perl/) confirms the sudo abuse: `perl -e 'exec "/bin/sh"'`. Since `sudo` launches Perl as root, the shell Perl spawns inherits root. The vulnerability isn't in Perl, it's in the sudo rule that grants a command capable interpreter root access without restriction.
+Perl isn't a shell, but it can *execute arbitrary commands*, including spawning one. Checking GTFOBins (https://gtfobins.org/gtfobins/perl/) confirms the sudo abuse: `perl -e 'exec "/bin/sh"'`. Since `sudo` launches Perl as root, the shell Perl spawns inherits root. The vulnerability isn't in Perl, it's in the sudo rule that grants a command-capable interpreter root access without restriction.
 
 I'm on bash rather than sh, so:
 
@@ -212,7 +212,7 @@ id
 - **Shellshock targets the interpreter, not the script.** Any CGI script backed by a vulnerable Bash is exploitable, regardless of what the script actually does, because the injection fires during Bash's environment parsing.
 - **Theoretical vs. practical payloads differ.** The minimal trigger is `() { :; };`, but reliable output through CGI needed the `/bin/bash -c` wrapper, bare commands 500'd on the CGI output format.
 - **`sudo -l` → GTFOBins is a reflex.** Any binary listed there with a sudo entry that can spawn a shell is very likely your privesc. This single habit roots a large share of easy/medium boxes.
-- **Don't over engineer the path.** The SSH user enumeration CVEs were real but unnecessary; Shellshock was the direct route. Recognising the intended path saves time.
+- **Don't over-engineer the path.** The SSH user enumeration CVEs were real but unnecessary; Shellshock was the direct route. Recognising the intended path saves time.
 
 ## Commands Reference
 

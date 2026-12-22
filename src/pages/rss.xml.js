@@ -17,8 +17,8 @@ export async function GET(context) {
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
   return rss({
-    title: 'Certifa · Writeups',
-    description: 'HackTheBox writeups across Active Directory, Linux, and web.',
+    title: 'Hack The Box writeups by Mike Bliek',
+    description: 'Hack The Box writeups across Active Directory, Linux, and web.',
     site: context.site,
     items: writeups.map((w) => ({
       title: w.data.title,

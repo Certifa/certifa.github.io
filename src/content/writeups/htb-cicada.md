@@ -35,7 +35,7 @@ chain: ["Anonymous SMB", "Default creds", "Password spray", "SeBackupPrivilege",
 ## Setup / Notes
 
 ```bash
-echo "10.10.11.35 cicada.htb" | sudo tee -a /etc/hosts
+echo "10.129.102.130 cicada.htb" | sudo tee -a /etc/hosts
 ```
 
 ---
@@ -69,11 +69,7 @@ Host script results:
 |_clock-skew: mean: 7h00m00s, deviation: 0s, median: 7h00m00s
 ```
 
-Classic DC fingerprint: Kerberos, LDAP, SMB, WinRM. Hostname `CICADA-DC`, domain `cicada.htb`. Add it to hosts:
-
-```bash
-echo "10.10.11.35 cicada.htb" | sudo tee -a /etc/hosts
-```
+Classic DC fingerprint: Kerberos, LDAP, SMB, WinRM. Hostname `CICADA-DC`, domain `cicada.htb`, the name we added to `/etc/hosts` in the setup.
 
 ---
 
@@ -329,6 +325,6 @@ evil-winrm -u Administrator -H 2b87e7c93a3e8a0ea4a581937016f341 -i cicada.htb
 
 ## References
 
-- [SeBackupPrivilege abuse](https://book.hacktricks.xyz/windows-hardening/privilege-escalation/sebackupprivilege)
+- [SeBackupPrivilege abuse](https://book.hacktricks.wiki/en/windows-hardening/active-directory-methodology/privileged-groups-and-token-privileges.html)
 - [Impacket](https://github.com/SecureAuthCorp/impacket)
 - [Evil-WinRM](https://github.com/Hackplayers/evil-winrm)

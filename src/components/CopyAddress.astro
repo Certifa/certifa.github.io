@@ -1,0 +1,42 @@
+    <button hidden type="button" class="copy-mail" aria-label="Copy email address" title="Copy email address">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <g class="sheets"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4q-1 0-1-2V5q0-2 2-2h9q2 0 2 2"/></g>
+        <path class="tick" d="m5 12 5 5L20 6"/>
+      </svg>
+      <span role="status"></span>
+    </button>
+<script>
+  const copy = document.querySelector<HTMLButtonElement>('.copy-mail')!
+  const address = document.querySelector<HTMLAnchorElement>('#mail-address, #inbox')!
+  const status = copy.querySelector('span')!
+  let timer = 0
+  copy.hidden = false
+  copy.onclick = async () => {
+    window.clearTimeout(timer)
+    copy.classList.remove('success')
+    try {
+      await navigator.clipboard.writeText(address.textContent!.trim())
+      status.textContent = 'Copied'
+      copy.classList.add('success')
+      document.querySelector('#hubStage')?.dispatchEvent(new Event('signal'))
+    } catch {
+      const selection = window.getSelection()
+      selection?.selectAllChildren(address)
+      status.textContent = 'Select and copy'
+    }
+    timer = window.setTimeout(()=>{
+      status.textContent = ''
+      copy.classList.remove('success')
+    },2000)
+  }
+</script>
+<style>
+  .copy-mail{border:1px solid #303036;background:#141417;border-radius:10px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;color:#bbbcc5;position:relative;transition:border-color .22s}
+  .copy-mail:hover{color:white;border-color:#777881}
+  .copy-mail span:not(:empty){position:absolute;bottom:calc(100% + 7px);right:0;font-size:12px;letter-spacing:0;border:1px solid #343438;background:#141415;padding:5px 9px;border-radius:6px;white-space:nowrap}
+  .tick,.success .sheets{display:none}
+  .success .tick{display:block;color:var(--ice)}
+  .copy-mail{flex:none}
+  .copy-mail:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+  @media(max-width:600px){.copy-mail{background:transparent;border:none}}
+</style>

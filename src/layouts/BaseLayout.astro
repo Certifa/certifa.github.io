@@ -19,7 +19,7 @@ interface Props {
 
 const {
   title = 'Certifa',
-  description = 'Offensive security student. HackTheBox writeups across Active Directory, Linux, and web.',
+  description = 'Offensive security student. Hack The Box writeups across Active Directory, Linux, and web.',
   seoTitle,
   image,
   article,
@@ -46,39 +46,89 @@ const resolved = image ?? SHELL_CARDS[currentPath] ?? ogCard('home');
 const ogImage = resolved ? new URL(resolved, Astro.site).href : null;
 
 const displayTitle = seoTitle ?? title;
-const siteTitle = displayTitle.startsWith('Certifa') ? displayTitle : `${displayTitle} · Certifa`;
+const siteTitle = displayTitle.includes('Mike Bliek') ? displayTitle : `${displayTitle} · Mike Bliek`;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
 
-const schema = article
-  ? {
-      '@context': 'https://schema.org',
-      '@type': 'TechArticle',
-      headline: title,
-      description: metaDescription,
-      datePublished: article.published.toISOString(),
-      dateModified: article.published.toISOString(),
-      image: ogImage ?? undefined,
-      mainEntityOfPage: canonicalUrl,
-      keywords: (article.tags ?? []).join(', '),
-      author: { '@type': 'Person', name: 'Certifa', url: 'https://certifa.net/about/' },
-      publisher: { '@type': 'Person', name: 'Certifa', url: 'https://certifa.net/' },
-    }
-  : {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: 'Certifa',
-      url: 'https://certifa.net/',
-      description: metaDescription,
-      author: { '@type': 'Person', name: 'Certifa', url: 'https://certifa.net/about/' },
-    };
+// One Person node, referenced by @id from every page, so search engines tie the
+// writeups, the profiles and the Certifa handle to the same Mike Bliek.
+const personId = new URL('/#mike-bliek', Astro.site).href;
+const siteId = new URL('/#website', Astro.site).href;
+const person = {
+  '@type': 'Person',
+  '@id': personId,
+  name: 'Mike Bliek',
+  alternateName: 'Certifa',
+  url: new URL('/about/', Astro.site).href,
+  description: 'Cyber Security & Cloud student at Hogeschool Utrecht, focused on offensive security.',
+  affiliation: { '@type': 'CollegeOrUniversity', name: 'Hogeschool Utrecht', url: 'https://www.hu.nl/' },
+  knowsAbout: ['Penetration testing', 'Active Directory security', 'Web application security', 'Linux privilege escalation'],
+  hasCredential: ['CPTS', 'CJCA'].map((name) => ({
+    '@type': 'EducationalOccupationalCredential',
+    name,
+    credentialCategory: 'certification',
+    recognizedBy: { '@type': 'Organization', name: 'Hack The Box' },
+  })),
+  sameAs: [
+    'https://www.linkedin.com/in/mike-bliek-3b319a161',
+    'https://github.com/Certifa',
+    'https://www.credly.com/users/mike-bliek',
+    'https://profile.hackthebox.com/profile/019c2f48-7b5d-73a8-b798-3ee811960672',
+  ],
+};
+const website = {
+  '@type': 'WebSite',
+  '@id': siteId,
+  name: 'Certifa',
+  alternateName: ['Mike Bliek', 'certifa.net'],
+  url: new URL('/', Astro.site).href,
+  inLanguage: 'en',
+  publisher: { '@id': personId },
+};
+const pageNodes = article
+  ? [
+      {
+        '@type': 'BlogPosting',
+        headline: displayTitle,
+        description,
+        datePublished: article.published.toISOString(),
+        image: ogImage ?? undefined,
+        mainEntityOfPage: canonicalUrl,
+        keywords: (article.tags ?? []).join(', '),
+        inLanguage: 'en',
+        author: { '@type': 'Person', '@id': personId, name: 'Mike Bliek', url: person.url },
+        publisher: { '@id': personId },
+        isPartOf: { '@id': siteId },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Writeups', item: new URL('/writeups/', Astro.site).href },
+          { '@type': 'ListItem', position: 2, name: title },
+        ],
+      },
+    ]
+  : currentPath === '/about'
+    ? [{ '@type': 'ProfilePage', url: canonicalUrl, name: siteTitle, mainEntity: { '@id': personId }, isPartOf: { '@id': siteId } }]
+    : [];
+const schema = { '@context': 'https://schema.org', '@graph': [website, person, ...pageNodes] };
 ---
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {(currentPath==='/' || currentPath==='/writeups' || article) && (
+      <style is:inline>
+        @media (prefers-reduced-motion:no-preference) {
+          @view-transition { navigation: auto; }
+        }
+      </style>
+    )}
+    {currentPath==='/writeups' && <link rel="expect" href="#rose-flight" blocking="render" />}
+    {article && <link rel="expect" href="#reader-heading" blocking="render" />}
     <title>{siteTitle}</title>
     <meta name="description" content={metaDescription} />
+    <meta name="author" content="Mike Bliek" />
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:title" content={siteTitle} />
     <meta property="og:description" content={metaDescription} />
@@ -86,7 +136,7 @@ const schema = article
     {article && (
       <>
         <meta property="article:published_time" content={article.published.toISOString()} />
-        <meta property="article:author" content="Certifa" />
+        <meta property="article:author" content={person.url} />
         {(article.tags ?? []).map((t) => <meta property="article:tag" content={t} />)}
       </>
     )}
@@ -114,7 +164,7 @@ const schema = article
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="alternate" type="application/rss+xml" title="Certifa · Writeups" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="Hack The Box writeups by Mike Bliek" href="/rss.xml" />
     <meta name="theme-color" content="#0a0a0a" />
   </head>
   <body data-writeup={writeup ? '1' : undefined}>
@@ -129,7 +179,7 @@ const schema = article
         <feMerge><feMergeNode in="g" /><feMergeNode in="d" /></feMerge>
       </filter>
     </svg>
-    <div class="progress" id="progress" aria-hidden="true"></div>
+    {!article && <div class="progress" id="progress" aria-hidden="true"></div>}
     <span id="top"></span>
     <a href="#main-content" class="skip-link">Skip to content</a>
     <Nav />

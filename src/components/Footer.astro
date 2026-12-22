@@ -1,13 +1,17 @@
 ---
-// The dithered "certifa" wordmark closes every page. The canvas is drawn by
-// the shared script in BaseLayout; this just supplies the element and the row.
+import { getLibrary } from '../utils/library'
+const paths=(await getLibrary()).map(entry=>'/writeups/'+entry.slug+'/')
 const year = new Date().getFullYear();
 ---
 
 <footer class="foot">
-  <canvas id="wordmark" aria-label="certifa" role="img"></canvas>
+  <div class="night-valley">
+    <canvas id="wordmark" data-books={JSON.stringify(paths)} aria-label="certifa" role="img"></canvas>
+    <button hidden type="button" class="valley-sword" aria-label="Wake the sword on the left ridge"></button>
+    <span class="valley-reply" role="status"></span>
+  </div>
   <div class="foot-row">
     <span>Offensive security, Utrecht</span>
-    <span>{year} Certifa</span>
+    <span>{year} Mike Bliek</span>
   </div>
 </footer>

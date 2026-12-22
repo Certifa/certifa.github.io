@@ -1,0 +1,13 @@
+  footer.foot{margin:0 auto;border:0;padding:0;max-width:1680px}
+  .night-valley{position:relative}
+  .valley-sword{position:absolute;left:11.6%;transform:translateX(-50%);width:clamp(50px,8%,120px);top:20%;height:45%;border:0;border-radius:8px;padding:0;cursor:pointer;background:transparent;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .valley-sword:focus-visible{outline:1px dashed #c3d6fd;outline-offset:3px}
+  .valley-reply{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .foot #wordmark{display:block;width:100%;height:clamp(205px,34vw,555px);mask-image:linear-gradient(to bottom,transparent,#000 14%,#000 94%,transparent)}
+  .foot .foot-row{border-top:1px solid var(--line);display:flex;gap:14px;align-items:center;justify-content:space-between;padding:18px 24px 24px;color:#98999f}
+  .foot .foot-row a{display:inline-flex;gap:8px;align-items:center;min-height:44px;color:#d4d4da}
+  .foot .foot-row a:hover{color:white}
+  @media(max-width:540px){
+    .foot .foot-row{padding:10px 18px;font-size:12px;flex-wrap:wrap;row-gap:0}
+    .foot-row span:first-child{width:100%;padding-top:10px}
+  }

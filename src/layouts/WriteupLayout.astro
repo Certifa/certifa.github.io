@@ -1,6 +1,8 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import type { MarkdownHeading } from 'astro';
+import '../styles/valley.css';
+import Glyph from '../components/BookIcon.astro';
 import BaseLayout from './BaseLayout.astro';
 import { ogCard } from '../utils/og';
 
@@ -28,18 +30,54 @@ const card = ogCard(entry.slug);
 
 <BaseLayout
   title={title}
-  seoTitle={`${title} · HackTheBox Writeup`}
-  description={description}
+  seoTitle={`HTB ${title} Writeup (Hack The Box)`}
+  description={`HTB ${title} writeup. ${description}`}
   image={card}
   article={{ published: date, tags }}
   writeup
 >
+  <script is:inline>
+    // Install before first paint, even if the rest of the article is streaming.
+    window.addEventListener('pagereveal',event=>{
+      const transition=event.viewTransition
+      if(!transition)return
+      const scene=document.getElementById('scene')
+      const previous=window.navigation?.activation?.from?.url || document.referrer
+      if(!scene || !previous || new URL(previous).pathname!=='/writeups/' || location.hash ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches){
+        transition.skipTransition()
+        return
+      }
+      scene.style.viewTransitionName='machine-print'
+      const events=new AbortController()
+      function settle(){
+        events.abort()
+        transition.skipTransition()
+        delete scene.dataset.opened
+        scene.dispatchEvent(new Event('settle'))
+      }
+      for(const type of ['pagehide','wheel','pointerdown','keydown','scroll','resize']){
+        window.addEventListener(type,settle,{passive:true,signal:events.signal})
+      }
+      transition.ready.then(()=>{
+        if(events.signal.aborted)return
+        scene.dataset.opened=String(performance.now())
+        scene.dispatchEvent(new Event('illuminate'))
+      },settle)
+      transition.finished.finally(()=>{
+        scene.style.removeProperty('view-transition-name')
+        events.abort()
+      })
+    })
+  </script>
   <header class="sec whead">
     {scene && <canvas id="scene" data-scene={scene} aria-hidden="true"></canvas>}
-    <p class="crumb"><a href="/">certifa</a><span class="sep">/</span><a href="/writeups/">writeups</a><span class="sep">/</span>{entry.slug}</p>
-    <h1>{title}</h1>
+    <p class="crumb"><a href="/">certifa</a><span class="sep">/</span><a href="/writeups/">writeups</a><span class="sep">/</span>HTB {title} writeup</p>
+    <h1 id="reader-heading">{title}</h1>
     <p class="wsum">{description}</p>
     <div class="wmeta">
+      <span class="item">By&nbsp;<a class="byline" href="/about/" rel="author">Mike Bliek</a></span>
+      <span class="dot"></span>
       <span class="item"><span class={`diff ${difficulty}`}>{difficulty}</span></span>
       <span class="dot"></span>
       {osIcon && <><span class="item"><i data-i={osIcon}></i>{os}</span><span class="dot"></span></>}
@@ -60,10 +98,26 @@ const card = ogCard(entry.slug);
     )}
   </header>
 
+  <div class="reader-tools" aria-label="Reading controls" role="group">
+    <div class="sec bar-inner">
+      <a class="return-link" href="/writeups/"><Glyph name="back"/> Writeups</a>
+      <span class="book-title">{title}</span>
+      <span class="book-percent" aria-label="Reading progress">0%</span>
+      <button class="continue" hidden>Resume</button>
+      <button class="large-type" hidden type="button" aria-pressed="false" title="Larger text" aria-label="Larger text">Aa</button>
+      <button class="reader-save" hidden type="button" data-bookmark={'/writeups/'+entry.slug+'/'} aria-label={'Save '+title} aria-pressed="false">
+        <Glyph name="save"/>
+      </button>
+    </div>
+    <div class="book-progress"></div>
+  </div>
+
+
   <div class="sec wbody">
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ol>
+      <button type="button" class="section-menu" aria-expanded="false" aria-controls="reading-sections">On this page <Glyph name="down"/></button>
+      <ol id="reading-sections">
         {toc.map((h) => (
           <li class:list={[{ sub: h.depth === 3 }]}><a href={`#${h.slug}`}>{h.text}</a></li>
         ))}
@@ -119,9 +173,11 @@ const card = ogCard(entry.slug);
     font: 400 12.5px var(--mono); color: var(--dim); text-transform: capitalize; }
   .wmeta i[data-i] { width: 14px; height: 14px; }
   .wmeta .item { display: inline-flex; align-items: center; gap: 7px; }
+  .wmeta .byline { color: #e5e5ea; text-decoration: underline; text-decoration-color: #666; text-underline-offset: 3px; padding-block: 5px; }
+  .wmeta .item:has(.byline) { gap: 0; }
   .wmeta .dot { width: 3px; height: 3px; border-radius: 50%; background: #444; }
   .wtags { position: relative; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
-  .wtags span { font: 400 11.5px var(--mono); color: #a8a8a8; border: 1px solid #2a2a2a; border-radius: 6px; padding: 3px 8px; }
+  .wtags span { font: 400 12px var(--mono); color: #a8a8a8; border: 1px solid #2a2a2a; border-radius: 6px; padding: 3px 8px; }
   .chainrail { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 30px;
     padding-top: 22px; border-top: 1px solid var(--line); }
   .chainrail .step { font: 400 12px var(--mono); color: #b8b8b8; background: #131313; border: 1px solid #242424; border-radius: 7px; padding: 5px 10px; }
@@ -130,7 +186,7 @@ const card = ogCard(entry.slug);
 
   .wbody { display: grid; grid-template-columns: 200px 1fr; gap: 56px; align-items: start; padding-top: 50px; padding-bottom: 40px; }
   .toc { position: sticky; top: 30px; font-size: 13.5px; }
-  .toc p { font: 400 11px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
+  .toc p { font: 400 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
   .toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; border-left: 1px solid var(--line); }
   .toc li.sub a { padding-left: 28px; font-size: 13px; color: #777; }
   .toc a { display: block; padding: 6px 0 6px 16px; margin-left: -1px; color: #8a8a8a; border-left: 1px solid transparent; transition: color .2s, border-color .2s; line-height: 1.3; }
@@ -162,7 +218,7 @@ const card = ogCard(entry.slug);
     padding: 16px; overflow-x: auto; font: 400 12.5px/1.65 var(--mono); background: #0d0d0d !important; }
   .article pre.astro-code code { font: inherit; }
   .copybtn { position: absolute; top: 9px; right: 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-    font: 400 11px var(--sans); color: #8a8a8a; background: #141414; padding: 4px 9px; border: 1px solid #2a2a2a; border-radius: 6px; transition: color .2s, border-color .2s; }
+    font: 400 12px var(--sans); color: #8a8a8a; background: #141414; padding: 4px 9px; border: 1px solid #2a2a2a; border-radius: 6px; transition: color .2s, border-color .2s; }
   .copybtn:hover { color: #fff; border-color: #444; }
   .copybtn.done { color: var(--easy); border-color: rgba(74,222,128,.4); }
 
@@ -172,7 +228,7 @@ const card = ogCard(entry.slug);
   .article blockquote p { margin: 0; color: var(--muted); font-size: 15px; }
 
   .related { padding-top: 10px; padding-bottom: 20px; }
-  .rel-k { font: 400 11px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 16px; }
+  .rel-k { font: 400 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 16px; }
   .rel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .rel { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 18px; transition: border-color .2s, background .2s; }
   .rel:hover { border-color: #333; background: #0f0f0f; }
@@ -192,12 +248,124 @@ const card = ogCard(entry.slug);
     .article { max-width: none; }
     .rel-grid { grid-template-columns: 1fr; }
   }
+  /* Reading controls remain available while the article is visible. */
+  .whead h1{filter:none;opacity:1;text-transform:none}
+  .whead .wsum{font-size:17px;color:#b5b5bc;max-width:min(58ch,61%);text-wrap:pretty}
+  .whead canvas{width:45%;height:88%;top:0;right:2%;opacity:.83;mask-image:radial-gradient(ellipse at center,#000 32%,transparent 72%)}
+  .wmeta,.toc a,.toc li.sub a,.toc p{color:#a1a1ab}
+  .toc a.on{color:white;border-color:#94b6ff}
+  .reader-tools{background:#0b0b0bf5;position:sticky;top:0;z-index:7;border-block:1px solid #252525;backdrop-filter:blur(12px)}
+  .bar-inner,.bar-inner button,.return-link,.section-menu{display:flex;align-items:center}
+  .bar-inner{gap:12px;min-height:55px;font-size:14px}
+  .bar-inner button,.section-menu{background:transparent;color:#c0c1c8;justify-content:center;min-height:40px;min-width:40px;border:0;border-radius:7px;cursor:pointer}
+  .bar-inner button:hover,.bar-inner button[aria-pressed=true]{color:#ccdcff;background:#1a1d26}
+  .reader-save[aria-pressed=true] svg{fill:currentColor}
+  .bar-inner .continue{font-size:13px;background:#1a1e2c;color:#c4d6ff;padding:0 12px;min-height:36px}
+  .book-title{border-left:1px solid #353539;padding-left:14px;color:#a6a6b0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .book-percent{color:#ababba;margin-left:auto;font:12px var(--mono)}
+  .book-progress{position:absolute;bottom:-1px;height:2px;left:0;right:0;background:#91affb;transform:scaleX(0);transform-origin:left}
+  .return-link{gap:7px;min-height:44px}
+  .return-link:hover{color:#c3d6ff}
+  .section-menu{display:none}
+  .wbody{grid-template-columns:225px minmax(0,1fr);gap:clamp(28px,5vw,72px);padding-top:38px;--copy-size:17px}
+  .wbody.enlarged{--copy-size:20px}
+  .article{width:100%;max-width:740px;font-size:var(--copy-size);line-height:1.75;color:#d1d1d6;overflow-wrap:anywhere}
+  .article p,.article li,.article blockquote p{font-size:inherit;color:inherit;line-height:1.75}
+  .article h2,.article h3{scroll-margin-top:94px;line-height:1.35}
+  .article h2{font-size:1.58em}
+  .article h3{font-size:1.17em}
+  .article>:is(p:not(:has(img)),ul,ol,blockquote){max-width:38em}
+  .article table{display:block;max-width:100%;overflow-x:auto;overflow-wrap:normal}
+  /* github-dark comments are 4.0:1 on this background. */
+  .article .astro-code span[style*="#6A737D" i]{color:#8b949e!important}
+  .article pre.astro-code{max-width:100%;font-size:.8em;padding-top:44px;overscroll-behavior-x:contain}
+  .article img{height:auto}
+  .toc{top:83px;max-height:calc(100svh - 110px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#37373d transparent}
+  .toc li a{overflow-wrap:anywhere}
+  @media(max-width:980px){
+    .wbody{display:block;max-width:800px;padding-top:0}
+    .article{padding-top:24px}
+    .whead{padding-top:28px;padding-bottom:24px}
+    .whead .wsum{max-width:100%;font-size:16px}
+    .whead canvas{width:40%;height:150px;top:0;opacity:.74}
+    .whead .crumb{margin-bottom:20px}
+    .whead h1{font-size:clamp(38px,8vw,58px)}
+    .wmeta{gap:10px;margin-top:18px}
+    .chainrail{margin-top:16px;padding-top:16px}
+    .toc{padding:0;background:#0a0a0afa;border-bottom:1px solid #242424;max-height:none;overflow:visible}
+    .toc.is-mobile{position:sticky;top:56px;z-index:6}
+    .toc.is-mobile p{display:none}
+    .is-mobile .section-menu{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0}
+    .section-menu[aria-expanded=true] svg{transform:rotate(180deg)}
+    .is-mobile .section-menu[aria-expanded=false]+ol{display:none}
+    .toc.is-mobile ol{position:absolute;top:100%;background:#101011;width:100%;max-height:55svh;overflow:auto;box-shadow:0 10px 28px #0009;border:1px solid var(--line);border-radius:8px;overscroll-behavior:contain}
+    .toc a{padding-right:14px}
+    .article h2,.article h3{scroll-margin-top:117px}
+  }
+  @media(max-width:620px){
+    .wbody,.bar-inner,.whead,.related,.pager{padding-inline:18px}
+    .bar-inner{gap:5px;font-size:13px}
+    .bar-inner .continue{padding:0 7px;font-size:12px}
+    .book-title{display:none}
+    .wbody{--copy-size:16px}
+    .wbody.enlarged{--copy-size:18px}
+    .whead .crumb{font-size:12px;overflow-wrap:anywhere}
+    .whead .crumb .sep{margin:0 5px}
+    .whead canvas{height:123px;top:1px;opacity:.67}
+    .wmeta{font-size:12px;gap:9px 16px}
+    .wmeta .dot{display:none}
+    .pager{gap:9px;flex-wrap:wrap;font-size:13px}
+    .pager a{gap:4px}
+    .wtags span{overflow-wrap:anywhere}
+  }
+  @media(max-width:420px){
+    .whead canvas{width:37%;right:0;top:18px;height:110px}
+    .whead h1{font-size:clamp(34px,10.5vw,38px)}
+  }
+
+</style>
+
+<style is:global>
+  @media(prefers-reduced-motion:no-preference){
+    ::view-transition{pointer-events:none}
+    ::view-transition-group(root){background:#0a0a0a}
+    ::view-transition-old(root){
+      mix-blend-mode:normal;animation:close-shelf 220ms ease both;
+    }
+    ::view-transition-new(root){
+      mix-blend-mode:normal;animation:open-volume 230ms 185ms cubic-bezier(.23,1,.32,1) both;
+    }
+    ::view-transition-group(machine-print){
+      z-index:2;animation-duration:560ms;
+      animation-timing-function:cubic-bezier(.77,0,.175,1);
+    }
+    ::view-transition-old(machine-print),::view-transition-new(machine-print){
+      width:100%;height:100%;object-fit:contain;mix-blend-mode:normal;
+    }
+    ::view-transition-old(machine-print){
+      z-index:1;animation:lift-print 540ms linear both;
+    }
+    ::view-transition-new(machine-print){animation:develop-print 900ms linear both}
+    @keyframes close-shelf{to{opacity:0}}
+    @keyframes open-volume{from{opacity:0;transform:translateY(7px)}}
+    @keyframes lift-print{
+      0%{opacity:1;transform:scale(1);filter:grayscale(0)}
+      22%{opacity:1;transform:scale(1.02)}
+      42%{opacity:1;transform:scale(.63);filter:grayscale(.85)}
+      57%{opacity:.92;transform:scale(.36);filter:grayscale(1) brightness(1.3)}
+      76%{opacity:.38;transform:scale(.22)}
+      100%{opacity:0;transform:scale(.14);filter:grayscale(1) brightness(1.6)}
+    }
+    @keyframes develop-print{
+      0%,27%{opacity:0}
+      45%,100%{opacity:1}
+    }
+  }
 </style>
 
 <script src="/writeups/scenes.js" is:inline></script>
 <script is:inline>
 (() => {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ICO = {
     terminal: '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
     monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
@@ -225,73 +393,9 @@ const card = ogCard(entry.slug);
     });
   });
 
-  setTimeout(() => document.body.classList.add('ready'), reduce ? 0 : 150);
-
-  const links = [...document.querySelectorAll('.toc a')];
-  const heads = links.map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
-  if (heads.length) {
-    const spy = () => {
-      const y = scrollY + 120; let i = 0;
-      heads.forEach((h, k) => { if (h.offsetTop <= y) i = k; });
-      links.forEach((a, k) => a.classList.toggle('on', k === i));
-    };
-    addEventListener('scroll', spy, { passive: true }); spy();
-  }
-
-  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16), PX = 3;
-  function surface(cv) {
-    const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-    if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
-    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#9a9a9a';
-    return [ctx, Math.ceil(w / PX), Math.ceil(h / PX)];
-  }
-
-  const scv = document.getElementById('scene'), scene = scv && scv.dataset.scene;
-  function drawScene(t) {
-    if (!scv || !scv.clientWidth || !window.SCENES || !window.SCENES[scene]) return;
-    const SW = 640, SH = 400, hi = document.createElement('canvas'); hi.width = SW; hi.height = SH;
-    const g = hi.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, SW, SH); window.SCENES[scene](g, t);
-    const [ctx, cols, rows] = surface(scv);
-    const off = document.createElement('canvas'); off.width = cols; off.height = rows;
-    const o = off.getContext('2d'), r = Math.max(cols / SW, rows / SH);
-    o.drawImage(hi, (cols - SW * r) / 2, (rows - SH * r) / 2, SW * r, SH * r);
-    const d = o.getImageData(0, 0, cols, rows).data;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      if (d[(y * cols + x) * 4] / 255 > B[(y % 4) * 4 + (x % 4)]) ctx.fillRect(x * PX, y * PX, PX - 0.6, PX - 0.6);
-    }
-  }
-
-  const wm = document.getElementById('wordmark');
-  let mask = null, mw = 0;
-  function wordmark(t) {
-    if (!wm || !wm.clientWidth || !wm.clientHeight) return;
-    const [ctx, cols, rows] = surface(wm);
-    if (!mask || mw !== cols) {
-      mw = cols; const off = document.createElement('canvas'); off.width = cols; off.height = rows; const o = off.getContext('2d');
-      let size = rows; o.font = `600 ${size}px Geist, sans-serif`; size *= (cols * 0.96) / o.measureText('certifa').width;
-      o.font = `600 ${size}px Geist, sans-serif`; o.textAlign = 'center'; o.fillStyle = '#fff'; o.fillText('certifa', cols / 2, rows * 0.86);
-      mask = o.getImageData(0, 0, cols, rows).data;
-    }
-    const sweep = (t * 0.08) % 1.6 - 0.3;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const a = mask[(y * cols + x) * 4 + 3] / 255; if (!a) continue;
-      const val = a * (0.85 - (y / rows) * 0.6) + Math.max(0, 0.25 - Math.abs(x / cols - sweep) * 1.5);
-      if (val > B[(y % 4) * 4 + (x % 4)]) ctx.fillRect(x * PX, y * PX, PX - 0.6, PX - 0.6);
-    }
-  }
-
-  document.fonts.ready.then(() => {
-    drawScene(0); wordmark(0);
-    addEventListener('resize', () => { mask = null; drawScene(0); wordmark(0); });
-    if (reduce) return;
-    const seen = new Map(), io = new IntersectionObserver((es) => es.forEach((e) => seen.set(e.target, e.isIntersecting)));
-    if (scv) io.observe(scv); if (wm) io.observe(wm);
-    let last = 0;
-    const loop = (n) => {
-      if (!document.hidden && n - last > 90) { if (scv && seen.get(scv)) drawScene(n / 1000); if (wm && seen.get(wm)) wordmark(n / 1000); last = n; }
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
-  });
 })();
+</script>
+<script>
+  import { mount } from '../reader.js'
+  mount()
 </script>

@@ -19,7 +19,7 @@ chain: ["IKE on UDP/500", "PSK crack", "SSH", "sudo CVE-2025-32463", "root"]
 | **Difficulty** | Easy |
 | **Status** | Retired |
 
-> Walkthrough is sanitized, no flags or live secrets included.
+> Walkthrough is sanitised, no flags or live secrets included.
 
 ## TL;DR
 
@@ -83,10 +83,10 @@ Ending ike-scan 1.9.5: 1 hosts scanned in 0.017 seconds (60.36 hosts/sec).
 1 returned handshake; 0 returned notify
 ```
 
-We observe the peer identity: `ike@expressway.htb`. Now run a targeted scan with that identity to capture the full PSK handshake hash:
+We observe the peer identity: `ike@expressway.htb`. The server returned a handshake, so add `-P` to print the parameters we need to crack the PSK:
 
 ```bash
-sudo ike-scan -A -P ike@expressway.htb 10.129.211.69
+sudo ike-scan -A -P 10.129.211.69
 ```
 
 ```
@@ -106,7 +106,7 @@ Ending ike-scan 1.9.5: 1 hosts scanned in 0.017 seconds (60.52 hosts/sec).
 1 returned handshake; 0 returned notify
 ```
 
-We successfully captured the IKE PSK handshake hash ready for cracking. Save the hash and crack it. Note: use **psk-crack**, not hashcat or John, the format is specific to ISAKMP aggressive mode and is incompatible with standard password hash formats.
+We successfully captured the IKE PSK handshake hash ready for cracking. Save the hash and crack it. I use **psk-crack** because it ships with ike-scan and reads this output directly. Hashcat can crack it too: mode 5400 for IKE-PSK SHA1, which is what we have here, or 5300 for MD5.
 
 ### Crack the PSK
 
@@ -147,7 +147,11 @@ sudo --version
 Sudo version 1.9.17
 ```
 
-Sudo reports version 1.9.17. Search for public advisories affecting this version, **CVE-2025-32463** is a local privilege escalation vulnerability in sudo 1.9.17, with a public PoC available.
+Sudo reports version 1.9.17. Search for public advisories affecting this version, **CVE-2025-32463** is a local privilege escalation vulnerability in sudo 1.9.14 up to and including 1.9.17, with a public PoC available.
+
+The bug is in `sudo -R` (`--chroot`), which runs a command inside another root directory. Vulnerable versions switch to that directory while they're still checking whether you're allowed to run the command. During that check, sudo reads `/etc/nsswitch.conf`, the file that tells Linux which libraries to use for looking up users. Because sudo has already switched, it reads the copy in our directory instead of the real one.
+
+So we make a directory we control, put our own `nsswitch.conf` in it and point it to a malicious library. Sudo loads that library as root, before it has decided whether we're allowed to do anything. That's why this works without any sudo rights. The PoC automates these steps:
 
 ```bash
 nano exploit.sh   # paste the PoC
@@ -166,9 +170,10 @@ Root shell spawned:
 - Never skip UDP scans: IKE, SNMP, TFTP, and DNS all live on UDP
 - IKE aggressive mode leaks the peer identity and a crackable PSK hash, use Main Mode in production
 - Always check `sudo --version` during local enum, even minor version differences can expose known CVEs
-- `psk-crack` is the correct tool for ISAKMP PSK hashes; hashcat/John won't work with this format
+- `psk-crack` is the quickest route for an IKE PSK hash, and hashcat modes 5300 and 5400 handle the same format
 
 ## References
 
 - [CVE-2025-32463 PoC](https://github.com/K1tt3h/CVE-2025-32463-POC)
+- [Sudo advisory for CVE-2025-32463](https://www.sudo.ws/security/advisories/chroot_bug/)
 - [ike-scan](https://github.com/royhills/ike-scan)

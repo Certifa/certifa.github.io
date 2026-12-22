@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import { minutes } from '../../utils/reading';
 import WriteupLayout from '../../layouts/WriteupLayout.astro';
 
 export async function getStaticPaths() {
@@ -13,14 +14,7 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { Content, headings } = await entry.render();
 
-// Estimate reading time from the prose only. Strip HTML blocks (e.g. the
-// locked-writeup notice) so markup and inline styles don't inflate the count.
-const words = entry.body
-  .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .split(/\s+/)
-  .filter(Boolean).length;
-const readingTime = Math.max(1, Math.ceil(words / 200));
+const readingTime = minutes(entry.body);
 
 // Chronological neighbours (newest first) + related writeups by shared tags.
 const all = (await getCollection('writeups'))

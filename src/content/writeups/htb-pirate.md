@@ -4,7 +4,7 @@ date: 2026-09-05
 tags: [windows, active-directory, pre2k, gmsa, kerberos, ntlm-relay, rbcd, constrained-delegation, spn-jacking, ligolo-ng, privesc]
 difficulty: hard
 platform: HTB
-description: "Pre-Windows 2000 computer accounts leak a gMSA hash over Kerberos, landing WinRM on the DC. NTLM coercion relayed to unsigned LDAP configures RBCD for Administrator on WEB01, then an SPN moved onto the DC turns constrained delegation into Domain Admin."
+description: "Pre-Windows 2000 computer accounts leak a gMSA hash over Kerberos, landing WinRM on the DC. Coerced NTLM relayed to LDAPS without channel binding configures RBCD for Administrator on WEB01, then an SPN moved onto the DC turns constrained delegation into Domain Admin."
 featured: true
 scene: ship
 chain: ["Pre2K accounts", "gMSA hash", "WinRM on DC", "RBCD", "Domain Admin"]
@@ -25,11 +25,11 @@ chain: ["Pre2K accounts", "gMSA hash", "WinRM on DC", "RBCD", "Domain Admin"]
 
 ## TL;DR
 
-- `pentest` creds are valid over SMB/LDAP but LDAP signing is disabled, and `pentest` sits in **Pre-Windows 2000 Compatible Access**
+- `pentest` creds are valid over SMB/LDAP, the DC enforces neither LDAP signing nor channel binding, and `pentest` sits in **Pre-Windows 2000 Compatible Access**
 - `nxc ldap -M pre2k` finds pre-created computer accounts `MS01$`/`EXCH01$` whose default password is the lowercase computer name. `MS01$` has **ReadGMSAPassword** on `gMSA_ADFS_prod$`
-- Read the gMSA hash over Kerberos (NTLM/channel binding blocks it) → `gMSA_ADFS_prod$` is in **Remote Management Users** → WinRM to DC01
+- Read the gMSA hash over Kerberos (the DC refuses NTLM logons for `MS01$`) → `gMSA_ADFS_prod$` is in **Remote Management Users** → WinRM to DC01
 - DC01 has a second interface reaching an internal-only subnet where WEB01 lives. Ligolo-ng tunnels into it
-- WEB01 has SMB signing disabled. Coerce WEB01 via PetitPotam → relay to DC01 LDAPS (`--remove-mic` to survive the relay) → RBCD write onto `MS01$` (already-known creds from the pre2k step)
+- DC01 doesn't enforce channel binding on LDAPS. Coerce WEB01 via PetitPotam → relay to DC01 LDAPS (`--remove-mic` to survive the relay) → RBCD write on `WEB01$` that trusts `MS01$` (already-known creds from the pre2k step)
 - S4U2Proxy as `MS01$`, impersonating Administrator → Administrator on WEB01 → user.txt
 - `secretsdump` on WEB01 recovers a plaintext auto-logon password (`a.white`) from LSA secrets
 - `a.white` has delegated reset rights over `a.white_adm`, which holds constrained delegation w/ protocol transition to `HTTP/WEB01.pirate.htb` and **WriteSPN** on both DC01 and WEB01
@@ -125,7 +125,7 @@ LDAP   pirate.htb   389   DC01   [+] pirate.htb\pentest:p3nt3st2025!& (signing:N
 WINRM  pirate.htb   5985  DC01   [-] pirate.htb\pentest:p3nt3st2025!& STATUS_ACCESS_DENIED
 ```
 
-SMB and LDAP work, WinRM doesn't. The signal worth keeping: LDAP signing is **disabled**. That's a prerequisite for relaying NTLM to LDAP later, noted now for use downstream.
+SMB and LDAP work, WinRM doesn't. The signal worth keeping: LDAP signing is **not enforced** and channel binding is set to **Never**. The first leaves LDAP open to NTLM relay, the second does the same for LDAPS. Noted now for use downstream.
 
 ---
 
@@ -151,7 +151,7 @@ LDAP  10.129.67.14  389  DC01  pentest         2025-06-09 15:40:23  0
 LDAP  10.129.67.14  389  DC01  j.sparrow       2025-06-09 17:08:44  0
 ```
 
-Note `signing:None` and `channel binding:Never` on the DC. Both matter later.
+Note `channel binding:Never` on the DC. That's the one the relay needs later.
 
 `a.white` and `a.white_adm` stand out, a privilege-separation pattern where the standard account frequently holds reset rights over its admin twin.
 
@@ -223,7 +223,7 @@ PRE2K  10.129.67.14  389  DC01  [+] Successfully obtained TGT for exch01@pirate.
 PRE2K  10.129.67.14  389  DC01  [+] Successfully obtained TGT for 2 pre-created computer accounts. Saved to ~/.nxc/modules/pre2k/ccache
 ```
 
-Computer accounts created with pre-Windows 2000 compatibility default their password to the lowercase computer name minus the `$`. Both `MS01$` and `EXCH01$` still have theirs. Trying either over SMB returns `STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT`, not a failure. It confirms the password is correct but that account class can't do interactive SMB logons. Kerberos is the way in instead.
+Computer accounts created with pre-Windows 2000 compatibility default their password to the lowercase computer name minus the `$`. Both `MS01$` and `EXCH01$` still have theirs. Trying either over SMB returns `STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT`, not a failure. It confirms the password is correct, but the DC refuses an NTLM logon for that type of account. Kerberos is the way in instead.
 
 ### Internal network discovery (post-foothold)
 
@@ -273,7 +273,7 @@ WEB01 sits at `192.168.100.2`, reachable only from DC01. Pivot required.
 
 ### Why it's vulnerable
 
-`MS01$`'s default password gets us a valid Kerberos identity for that computer account. That identity is a member of a group with **ReadGMSAPassword** on `gMSA_ADFS_prod$`. gMSA passwords are readable to any principal explicitly authorized in the `msDS-GroupMSAMembership` attribute, and that authorization here was scoped too broadly. NTLM over LDAP fails because channel binding is enforced; Kerberos auth sidesteps it since the check is NTLM-specific.
+`MS01$`'s default password gets us a valid Kerberos identity for that computer account. That identity is a member of a group with **ReadGMSAPassword** on `gMSA_ADFS_prod$`. gMSA passwords are readable to any principal explicitly authorised in the `msDS-GroupMSAMembership` attribute, and that authorisation here was scoped too broadly. NTLM is no use here: as the pre2k step showed, the DC refuses NTLM logons for this account with `STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT`. Kerberos does hand out a TGT, so we authenticate to LDAP with that.
 
 ![Domain Secure Servers holds ReadGMSAPassword over both gMSAs. This is the edge the entire foothold rests on: MS01$ is in that group, so MS01$ can read the password.](/images/writeups/pirate/3.png)
 
@@ -348,7 +348,7 @@ ping 192.168.100.2
 64 bytes from 192.168.100.2: icmp_seq=2 ttl=64 time=11.0 ms
 ```
 
-WEB01 is now reachable directly. `nxc smb 192.168.100.2` shows SMB signing **disabled** there too.
+WEB01 is now reachable directly. `nxc smb 192.168.100.2` shows that SMB signing isn't required there, unlike on the DC.
 
 ---
 
@@ -356,7 +356,7 @@ WEB01 is now reachable directly. `nxc smb 192.168.100.2` shows SMB signing **dis
 
 ### Why it works
 
-WEB01 has SMB signing off, DC01 has LDAP signing off. That's the whole setup: coerce WEB01 into authenticating to us via PetitPotam (MS-EFSRPC), relay the NTLM auth to DC01's LDAPS, and use the resulting session, which has WEB01$'s machine identity, to write RBCD on WEB01 pointing at `MS01$` (already-known credentials from the pre2k step, so no need to spin up a fresh computer account). RBCD lets the trusted account request a service ticket to WEB01 impersonating anyone, including Administrator, without needing that account's actual credentials.
+DC01 accepts NTLM over LDAPS without channel binding, so it can't tell that a login was relayed from another connection. That's the whole setup: coerce WEB01 into authenticating to us via PetitPotam (MS-EFSRPC), relay the NTLM auth to DC01's LDAPS, and use the resulting session, which has WEB01$'s machine identity, to write RBCD on WEB01 pointing at `MS01$` (already-known credentials from the pre2k step, so no need to spin up a fresh computer account). RBCD lets the trusted account request a service ticket to WEB01 impersonating anyone, including Administrator, without needing that account's actual credentials.
 
 ### Steps
 
@@ -373,7 +373,7 @@ impacket-ntlmrelayx -t ldaps://DC01.pirate.htb --delegate-access --escalate-user
 [*] Servers started, waiting for connections
 ```
 
-`--escalate-user` targets the RBCD write at the `MS01$` computer account rather than a freshly created one. `--remove-mic` strips the NTLM Message Integrity Code, which is what lets an SMB-sourced auth relay to LDAP despite integrity checks.
+`--escalate-user` names `MS01$` as the account WEB01 will trust, rather than a freshly created one. `--remove-mic` is needed because the login starts out as SMB. An SMB client asks for signing, and LDAP would hold us to that. ntlmrelayx clears that request, and drops the Message Integrity Code (MIC) that would otherwise expose the change.
 
 Trigger the coercion from the other terminal. `coerce_plus` tries each known vector
 rather than committing to one:
@@ -393,7 +393,7 @@ COERCE_PLUS  192.168.100.2  445  WEB01  VULNERABLE, PrinterBug
 COERCE_PLUS  192.168.100.2  445  WEB01  Exploit Success, spoolss\RpcRemoteFindFirstPrinterChangeNotificationEx
 ```
 
-Note `signing:False` on WEB01. That is the precondition for the whole step.
+`signing:False` on WEB01 stands out, but this step doesn't depend on it. Signing on WEB01 would matter if we relayed *to* its SMB service. Here WEB01 is only the source, and the target is LDAPS on DC01.
 
 MS-EFSRPC coerces WEB01's machine account into authenticating back to the listener,
 and the relay catches it:
@@ -412,7 +412,7 @@ Only the first does the work; the rest report `Delegate attack already performed
 some later ones throw an `IndexError` on an empty relayed username. Both are noise once
 the write has landed.
 
-`set_rbcd` writes `MS01$` into WEB01's `msDS-AllowedToActOnBehalfOfOtherIdentity`, since `MS01$`'s credentials are already known from the pre2k step.
+The relay has written `MS01$` into WEB01's `msDS-AllowedToActOnBehalfOfOtherIdentity`, since `MS01$`'s credentials are already known from the pre2k step.
 
 Request the S4U2Proxy ticket:
 
@@ -600,10 +600,10 @@ nt authority\system
 
 ## Lessons Learned
 
-- **`nxc -M pre2k` before anything else on a domain with Pre-Windows 2000 Compatible Access.** Default passwords on legacy computer accounts are an easy TGT, and TGTs open doors NTLM auth to the same account wouldn't (like ReadGMSAPassword under channel binding).
+- **`nxc -M pre2k` before anything else on a domain with Pre-Windows 2000 Compatible Access.** Default passwords on legacy computer accounts are an easy TGT, and TGTs open doors NTLM auth to the same account wouldn't (here, reading the gMSA password).
 - **`STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT` means the password is correct.** It's an account-type restriction on SMB, not a credential failure. Switch to Kerberos rather than assuming the password's wrong.
-- **Unsigned LDAP + unsigned SMB on different hosts chains into RBCD.** Coercion doesn't need to target the box you're relaying to. It needs to target something that trusts the relay destination for delegation writes.
-- **`--remove-mic` is what makes SMB→LDAP relay survive MIC enforcement.** Without it, a signed/verified auth blocks the relay even when signing itself is off.
+- **For a relay, look at the protections on the target.** LDAPS without channel binding on DC01 made this work, not SMB signing on WEB01. The coerced machine only supplies the identity, and a computer account may write RBCD on its own object.
+- **`--remove-mic` is what makes SMB→LDAP relay survive MIC enforcement.** Without it, the signing request from the SMB client carries over and LDAP rejects the session, even when the server doesn't enforce signing.
 - **SPNs are attributes, not identities.** Kerberos resolves whatever object currently holds the SPN string. Moving one is a legitimate abuse primitive whenever `WriteSPN` is available on a target you don't already control.
 - **`-altservice` changes ticket service class client-side.** Constrained delegation scoped to `HTTP/target` doesn't stop the resulting ticket from being requested as `CIFS/target` if the KDC's delegation check doesn't independently validate the service type against intent.
 - **LSA secrets on a box with auto-logon configured = plaintext creds.** Always run `secretsdump` even after landing admin; auto-logon `DefaultPassword` entries are a common credential-reuse pivot.
@@ -662,8 +662,8 @@ psexec.py -k -no-pass DC01.pirate.htb
 
 ## References
 
-- [Pre-Windows 2000 Compatible Access: default computer account passwords](https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/security-implications-employ-pre-windows-2000-compatible-access)
-- [gMSA passwords and PrincipalsAllowedToRetrieveManagedPassword](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/group-managed-service-accounts/group-managed-service-accounts-overview)
+- [Pre-Windows 2000 computers: default computer account passwords](https://www.thehacker.recipes/ad/movement/builtins/pre-windows-2000-computers)
+- [gMSA passwords and PrincipalsAllowedToRetrieveManagedPassword](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/group-managed-service-accounts/group-managed-service-accounts/group-managed-service-accounts-overview)
 - [NTLM relay to LDAP/LDAPS and RBCD abuse (ntlmrelayx)](https://github.com/fortra/impacket)
-- [Resource-Based Constrained Delegation (RBCD) abuse primitives](https://www.thehacker.recipes/ad/movement/kerberos/delegations/resource-based-constrained-delegation)
-- [Constrained delegation, protocol transition, and S4U2Proxy service substitution](https://www.thehacker.recipes/ad/movement/kerberos/delegations/constrained-delegation)
+- [Resource-Based Constrained Delegation (RBCD) abuse primitives](https://www.thehacker.recipes/ad/movement/kerberos/delegations/rbcd)
+- [Constrained delegation, protocol transition, and S4U2Proxy service substitution](https://www.thehacker.recipes/ad/movement/kerberos/delegations/constrained)

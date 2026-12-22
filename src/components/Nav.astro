@@ -9,6 +9,8 @@ const links = [
 ];
 
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const contact = path === '/contact'
+const action = contact ? {label:'Email Mike',href:'mailto:mike@certifa.net'} : {label:'Get in touch',href:'/contact/'}
 const isActive = (href: string) => {
   const h = href.replace(/\/+$/, '') || '/';
   return h === '/' ? path === '/' : path === h || path.startsWith(`${h}/`);
@@ -17,30 +19,47 @@ const isActive = (href: string) => {
 
 <nav class="nav" id="siteNav" aria-label="Main">
   <a class="brand" href="/">certifa</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
+    <span></span><span></span>
+  </button>
   <ul id="navLinks">
     {links.map(({ href, label }) => (
       <li><a href={href} aria-current={isActive(href) ? 'page' : undefined}>{label}</a></li>
     ))}
-    <li class="m-cta"><a href="mailto:mike@certifa.net">Get in touch</a></li>
+    <li class="m-cta"><a href={action.href}>{action.label}</a></li>
   </ul>
-  <a class="cta" href="mailto:mike@certifa.net">Get in touch</a>
-  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
-    <span></span><span></span>
-  </button>
+  <a class="cta" href={action.href}>{action.label}</a>
 </nav>
 
 <script>
   const nav = document.getElementById('siteNav');
   const btn = document.getElementById('menuBtn');
   if (nav && btn) {
-    const set = (open: boolean) => {
-      nav.classList.toggle('open', open);
-      btn.setAttribute('aria-expanded', String(open));
-    };
-    btn.addEventListener('click', () => set(!nav.classList.contains('open')));
-    nav.querySelectorAll('#navLinks a').forEach((a) => a.addEventListener('click', () => set(false)));
-    addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
-    addEventListener('resize', () => { if (innerWidth > 900) set(false); });
-    document.addEventListener('click', (e) => { if (!nav.contains(e.target as Node)) set(false); });
+    const links = document.getElementById('navLinks')!
+    nav.classList.add('interactive')
+    const isOpen = () => nav.classList.contains('open')
+    function setMenu(open: boolean) {
+      nav!.classList.toggle('open',open)
+      btn!.setAttribute('aria-expanded',String(open))
+      if (open) links.querySelector('a')?.focus({preventScroll:true})
+    }
+    btn.addEventListener('click',()=>setMenu(!isOpen()))
+    links.addEventListener('click',e=>{
+      if ((e.target as Element).closest('a')) setMenu(false)
+    })
+    nav.addEventListener('keydown',e=>{
+      if (e.key==='Escape' && isOpen()) {
+        e.preventDefault()
+        setMenu(false)
+        btn.focus()
+      }
+    })
+    nav.addEventListener('focusout',e=>{
+      if (!nav.contains(e.relatedTarget as Node | null)) setMenu(false)
+    })
+    document.addEventListener('pointerdown',e=>{
+      if (isOpen() && !nav.contains(e.target as Node)) setMenu(false)
+    })
+    matchMedia('(max-width:900px)').addEventListener('change',()=>setMenu(false))
   }
 </script>

@@ -4,7 +4,7 @@ date: 2026-03-15
 tags: [linux, web, subdomain-enumeration, MCP, CVE-2026-23744, docker, privesc]
 difficulty: easy
 platform: HTB
-description: "A wildcard TLS certificate leaks a subdomain running MCPJam Inspector v1.4.2, whose /api/mcp/connect endpoint executes attacker-supplied commands with no authentication. Privesc via docker group membership: reactivated with newgrp, then a container mount of the host filesystem to root."
+description: "A wildcard TLS certificate leaks a subdomain running MCPJam Inspector v1.4.2, whose /api/mcp/connect endpoint executes attacker-supplied commands with no authentication. Privesc via docker group membership: newgrp to get docker working, then a container mount of the host filesystem to root."
 featured: true
 scene: lantern
 chain: ["TLS cert", "Subdomain", "MCPJam RCE", "docker group", "root"]
@@ -26,7 +26,7 @@ chain: ["TLS cert", "Subdomain", "MCPJam RCE", "docker group", "root"]
 - Wildcard SAN `*.kobold.htb` in the TLS cert → `ffuf` vhost fuzzing finds `mcp.kobold.htb` (MCPJam Inspector v1.4.2) and `bin.kobold.htb` (PrivateBin)
 - MCPJam's backend is localhost-only on `6274`; the nginx vhost is what exposes it. The exploit fails against port 3552 and only works through `https://mcp.kobold.htb` with `-Lk`
 - `/api/mcp/connect` takes `command` and `args` and runs them unauthenticated (CVE-2026-23744) → reverse shell as `ben`
-- `ben` is in the `docker` group but the group is inactive in the exploited session → `newgrp docker` → mount `/` into a container and `chroot` → root
+- `ben` is in the `docker` group but `docker` commands return permission denied → `newgrp docker` → mount `/` into a container and `chroot` → root
 
 ## Tools Used
 
@@ -242,12 +242,12 @@ The Docker daemon runs as root and its Unix socket is group-owned by `docker`. A
 
 The container is just the delivery mechanism. Mounting `/` at `/mnt` and calling `chroot` makes the host's real filesystem the container process's root, and that process is uid 0. Every host-level permission check is bypassed because none of them are consulted. The kernel is asked by root, from a process whose namespace already contains the host's files.
 
-The catch on this box is the session. `id` lists `docker`, but `docker` commands still return permission denied. Supplementary groups are attached to a process at credential-setup time, and a shell spawned by an exploited service inherits whatever that service had. The group is on the account, not on the process. `newgrp docker` starts a new shell with the group active in its credentials, with no logout and no re-login.
+The catch on this box is the session. `docker` commands returned permission denied, even though `ben` is in the group. `newgrp docker` fixed it: it starts a new shell with `docker` as the active group, with no logout and no re-login.
 
 ### Steps
 
 ```bash
-# docker may be listed by id but inactive in this session
+# docker commands return permission denied until this
 newgrp docker
 id
 ```
@@ -277,7 +277,7 @@ id
 
 ## Lessons Learned
 
-- **`newgrp` when a group privesc "should" work but doesn't.** Supplementary groups are fixed on the process at credential-setup time, so a shell inherited from an exploited service can list a group in `id` and still be denied by it. `newgrp <group>` re-derives credentials in a new shell. Applies to any group-based path, not just `docker`.
+- **`newgrp` when a group privesc "should" work but doesn't.** A process gets its groups when it starts, so a shell from an exploited service can miss a group the account does have. Compare `id` (this shell) with `id <user>` (the account). `newgrp <group>` starts a new shell with that group active. Applies to any group-based path, not just `docker`.
 - **Map entry points before concluding an exploit fails.** The same app answered on 443, 3552, and a vhost, but only the vhost proxied to the vulnerable backend on `127.0.0.1:6274`. A 404 from the wrong port looks identical to a patched target.
 - **A reverse proxy can move a trust boundary.** MCPJam's unauthenticated command endpoint is defensible on loopback. nginx publishing it is what turned a design assumption into a 9.8. Worth asking on every box: what is this service assuming about who can reach it?
 - **`docker` group = root.** Mount the host filesystem into a container and `chroot`. On air-gapped targets, run `docker images` first, since `docker run` can't pull without egress.

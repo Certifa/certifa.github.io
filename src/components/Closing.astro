@@ -1,0 +1,120 @@
+---
+import '../styles/valley.css'
+import CopyAddress from './CopyAddress.astro'
+const credentials = [
+  {name:'CJCA',art:'cjca-badge',id:'339a4cba-ae4a-49a8-9573-6f1c8cefd990',issuer:'Hack The Box',date:'2026-09-10',when:'10 Sept 2026'},
+  {name:'CPTS',art:'cpts-badge',id:'a686516c-750f-42be-bf0f-a733bdf70654',issuer:'Hack The Box',date:'2026-11-10',when:'10 Nov 2026'},
+  {name:'CRTO',art:'zps-mark',issuer:'Zero-Point Security'}
+]
+const email = 'mike@certifa.net'
+---
+<section id="certifications" class="sec profile-end" aria-labelledby="byline">
+  <div class="byline">
+    <p class="label"><i data-i="file" aria-hidden="true"></i>About me</p>
+    <h2 id="byline">Mike Bliek</h2>
+    <p>I study Cyber Security &amp; Cloud at Hogeschool Utrecht. At home, I run Windows Server 2022 and two workstations. I write about Active Directory, Linux and web security.</p>
+    <a class="read" href="/about/">Read my story <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="credentials">
+    <h3 class="label"><i data-i="award" aria-hidden="true"></i>Certifications</h3>
+    <ul>
+      {credentials.map(({name,issuer,date,when,art,id})=>
+        <li class:list={{current:!date}}>
+          <img class="crest" width="72" height="72" loading="lazy" decoding="async" src={'/images/credentials/'+art+'.webp'} alt="" />
+          <div class="name">
+            {id ? <a href={'https://www.credly.com/badges/'+id} aria-label={'Verify '+name+' on Credly'}><strong>{name}</strong><i aria-hidden="true" data-i="out"></i></a> : <strong>{name}</strong>}
+            <span>{issuer}</span>
+          </div>
+          {date ? <div class="stamp"><span>Earned</span><time datetime={date}>{when}</time></div> : <div class="stamp"><span>Studying</span></div>}
+        </li>
+      )}
+    </ul>
+  </div>
+</section>
+<section class="sec outreach" id="contact" aria-labelledby="mail-title">
+  <p class="label"><i data-i="mail" aria-hidden="true"></i>Get in touch</p>
+  <div class="address">
+    <h2 id="mail-title"><a id="mail-address" href={'mailto:'+email}>{email}</a></h2>
+    <CopyAddress />
+  </div>
+  <p class="invitation">I’m looking for a pentesting internship starting in September 2027. I’d also love to hear from CTF teams and readers of my <a href="/writeups/">writeups</a>.</p>
+  <nav aria-label="Profiles">
+    <a href="https://github.com/Certifa"><span class="symbol github" aria-hidden="true"></span>GitHub</a>
+    <a href="https://www.linkedin.com/in/mike-bliek-3b319a161"><span class="symbol linkedin" aria-hidden="true">in</span>LinkedIn</a>
+    <a href="https://profile.hackthebox.com/profile/019c2f48-7b5d-73a8-b798-3ee811960672"><span class="symbol htb" aria-hidden="true"></span>Hack The Box</a>
+  </nav>
+</section>
+
+<script>
+  import { lightValley } from '../closing.js'
+  lightValley(document.querySelector<HTMLCanvasElement>('#wordmark')!)
+</script>
+<style>
+  .sec.profile-end{display:grid;grid-template-columns:1fr 1.06fr;gap:8%;align-items:start;padding-block:44px 85px;scroll-margin-top:36px}
+  .profile-end,.outreach{--silver:#c1ceef}
+  .profile-end .label,.outreach .label{margin-bottom:20px;font-weight:450;color:#b1b2b9;font-size:14px}
+  .byline h2{font-size:clamp(36px,3.8vw,52px);font-weight:600;letter-spacing:-.05em;line-height:1.04}
+  .byline p:not(.label),.invitation{font-size:clamp(16px,1.36vw,18px);letter-spacing:-.012em;line-height:1.6;color:#b5b5bb;text-wrap:pretty}
+  .byline p:not(.label){margin:18px 0;max-width:39ch}
+  .read{display:inline-flex;align-items:center;gap:9px;font-weight:500;min-height:44px}
+  .read span{transition:transform .28s}
+  .read:hover span{transform:translateX(4px)}
+  .credentials ul{list-style:none;padding:0}
+  .credentials li{display:flex;align-items:center;position:relative;gap:14px;border-top:1px solid var(--line);padding:9px 0}
+  .credentials li:last-child{border-bottom:1px solid var(--line)}
+  .crest{color:#d1dcfa;flex-shrink:0;transition:filter .38s,transform .38s}
+  li:not(.current) .crest{border-radius:50%;background:linear-gradient(135deg,#aeb7ca,#6c7386 48%,#8994ab);box-shadow:0 0 0 2px #848da0;transform:scale(.91)}
+  .credentials li:not(.current):is(:focus-within,:hover){background:linear-gradient(to right,transparent,#ffffff07 40%,transparent)}
+  .name a{display:flex;align-items:center;gap:6px}
+  .name a::after{position:absolute;inset:0;content:''}
+  .name i[data-i]{width:13px;color:#8f95a4;transition:transform .28s}
+  .name a:hover i,.name a:focus-visible i{transform:translate(2px,-2px);color:var(--silver)}
+  .name,.stamp{display:grid;gap:2px}
+  .name strong{font-size:19px;letter-spacing:-.03em;font-weight:550}
+  .name span,.stamp{font-size:13px;color:#a6a7ae}
+  .stamp{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+  .stamp span{color:#d9dce6}
+  .current .stamp span{color:var(--silver)}
+  .current .stamp span::before{display:inline-block;content:'';border-radius:50%;width:6px;height:6px;margin:0 7px 2px 0;background:#99aff3}
+  .current .crest{padding:6px;filter:invert(1) hue-rotate(180deg);opacity:.94}
+  .sec.outreach{text-align:center;padding-block:clamp(68px,8vw,106px) 28px}
+  .outreach .label{justify-content:center}
+  .address{display:flex;align-items:center;justify-content:center;gap:14px}
+  .address h2{font-size:clamp(30px,6.45vw,82px);font-weight:550;line-height:1.14;letter-spacing:-.059em}
+  .address a{transition:color .25s}
+  .outreach a:hover,.read:hover{color:var(--silver)}
+  .invitation{max-width:56ch;margin:21px auto 22px;text-wrap:balance}
+  .invitation a{color:#e0e0e4;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#595961}
+  nav,nav a{display:flex;align-items:center;justify-content:center}
+  nav{gap:30px;flex-wrap:wrap}
+  nav a{min-height:44px;gap:8px;font-size:14px;color:#dedee4;font-weight:500}
+  .symbol{height:16px;width:16px;background:currentColor;mask:var(--icon) center / contain no-repeat}
+  .github{--icon:url(/icons/github.svg)}
+  .htb{--icon:url(/icons/hackthebox.svg)}
+  .linkedin{mask:none;background:#d9dae0;color:#141418;font:bold 12px/16px Arial;border-radius:2px}
+  @media(prefers-reduced-motion:no-preference){
+    li:not(.current):is(:hover,:focus-within) .crest{transform:scale(1.025);filter:drop-shadow(0 0 9px #8da3f446)}
+  }
+  @media(max-width:800px){
+    .sec.profile-end,.sec.outreach{padding-inline:24px}
+    .sec.profile-end{gap:40px;grid-template-columns:1fr;padding-block:24px 54px}
+    .byline p:not(.label){max-width:50ch;margin:13px 0 9px}
+    .credentials li{gap:12px}
+    .crest{width:58px;height:58px}
+    .name span,.stamp{font-size:12px}
+    .address{gap:9px}
+    .address h2{font-size:min(8vw,54px)}
+    .invitation{font-size:15px;max-width:44ch}
+    nav{gap:18px}
+    nav a{font-size:13px;gap:6px}
+  }
+  @media(max-width:420px){
+    .sec.profile-end,.sec.outreach{padding-inline:18px}
+    .credentials li{gap:9px}
+    nav{gap:13px}
+    nav a{font-size:12px;gap:5px}
+    .symbol{width:14px;height:14px;line-height:14px}
+  }
+  @media(max-width:359px){.symbol{display:none}}
+  @media(prefers-reduced-motion:reduce){.read span,.name i[data-i],.crest{transition:none}}
+</style>
