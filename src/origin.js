@@ -344,7 +344,7 @@ export function mount(root){
     if(!reduced)frameId=requestAnimationFrame(frame)
     if(!dirty&&(reduced||now-prev<Math.max(16,cost*2.5)))return
     const start=performance.now()
-    const dt=Math.min(.06,(now-prev)/1000);prev=now
+    const dt=Math.min(.25,(now-prev)/1000);prev=now
     const rect=canvas.getBoundingClientRect()
     if(rect.top<innerHeight-rect.height*.47||inspecting)awake=true
     if(!reduced)time+=dt
