@@ -119,7 +119,7 @@ const dates = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:
       <button id="play-ash" aria-haspopup="dialog"><kbd>A</kbd> Play Ashlight</button>
       <button id="inspect-ash" aria-pressed="false"><kbd>B</kbd> <span>Inspect cartridge</span></button>
     </div>
-    <dialog id="ashlight" aria-label="Ashlight" data-lenis-prevent>
+    <dialog id="ashlight" aria-label="Ashlight">
       <div class="ash-frame">
         <header><strong>Ashlight</strong><button id="duel-ash">Boss duel</button><button id="zoom-ash" aria-pressed="false">Enlarge</button><button id="pause-ash">Pause</button><button id="exit-ash" aria-label="Close game" autofocus>×</button></header>
         <div class="ash-shell">
@@ -643,6 +643,7 @@ html:has(#ashlight[open]){overflow:hidden}
   import { watchValley } from '../world.js'
   import { laila } from '../laila.js'
   import { lightKeep } from '../keep.js'
+  import { atPause } from '../idle.js'
   const mountains=document.querySelector('#ascii')!
   watchValley(world=>mountains.dispatchEvent(new CustomEvent('valley-state',{
     detail:{visitor:world.laila?laila:null,lightKeep,count:world.count}
@@ -665,7 +666,7 @@ html:has(#ashlight[open]){overflow:hidden}
   let inspecting = false;
   function showStill() {
     relic.classList.remove('live');
-    still.src = '/origin/' + (inspecting ? 'cartridge' : 'console') + '.png';
+    still.src = '/origin/' + (inspecting ? 'cartridge' : 'console') + '.webp';
     still.hidden = false;
   }
   function select(next: boolean) {
@@ -689,7 +690,12 @@ html:has(#ashlight[open]){overflow:hidden}
   const loadRelic = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     loadRelic.disconnect();
-    import('../origin.js').then(({ mount }) => mount(relic)).catch(showStill);
+    // Building the 3D model freezes phones and small laptops: they keep the still.
+    if (document.documentElement.classList.contains('calm')) { showStill(); return; }
+    // Everyone else gets it at the first pause in scrolling, with the still until then.
+    const visible = new IntersectionObserver(([e]) => { if (e.isIntersecting) showStill(); });
+    visible.observe(relic);
+    atPause(() => import('../origin.js').then(({ mount }) => { visible.disconnect(); mount(relic); }).catch(showStill));
   }, {rootMargin:'650px'});
   loadRelic.observe(relic);
 </script>
@@ -838,7 +844,12 @@ html:has(#ashlight[open]){overflow:hidden}
     }
     return {pixels,edge};
   }
+  const began = performance.now();
   const ranges = profiles.map(buildRange);
+  // This takes about 50ms on a quick computer. Phones and slow machines get the calm version.
+  const slow = performance.now()-began > 120;
+  const calm = slow || matchMedia('(pointer:coarse)').matches;
+  document.documentElement.classList.toggle('calm',calm);
   const ramp = ' .:;`,~=!+itfxX%08MW#@';
   const atlas = document.createElement('canvas');
   const pen = atlas.getContext('2d');
@@ -1040,16 +1051,22 @@ html:has(#ashlight[open]){overflow:hidden}
         smooth((t-2.2)/1.4)*(1-smooth(progress/.22)));
     }
   }
-  let lastScroll = 0;
+  let lastScroll = 0, cost = 0;
   function animate(now) {
-    if (now-last >= 1000/32 || scrollY !== lastScroll) {
+    raf = requestAnimationFrame(animate);
+    const moved = scrollY !== lastScroll;
+    lastScroll = scrollY;
+    // A slow device needs the whole frame to scroll. Elsewhere, use a third of the time at most.
+    if (calm && moved) return;
+    if (now-last >= Math.max(slow ? 90 : moved ? 15 : 31, cost*3)) {
       const dt = Math.min(.09,(now-last)/1000);
-      time += dt; last = now; lastScroll = scrollY;
+      time += dt; last = now;
       const ease = 1-Math.exp(-dt*4);
       x += (targetX-x)*ease; y += (targetY-y)*ease;
+      const start = performance.now();
       draw();
+      cost = performance.now()-start;
     }
-    raf = requestAnimationFrame(animate);
   }
   function sync() {
     cancelAnimationFrame(raf);
@@ -1281,7 +1298,7 @@ html:has(#ashlight[open]){overflow:hidden}
     board.classList.add('arrive');
     setTimeout(finishEntrance,1600);
   }
-  if (!motion.matches) {
+  if (!motion.matches && !calm) {
     board.classList.add('standby');
     addEventListener('scroll', approach, {passive:true});
     addEventListener('resize', approach);

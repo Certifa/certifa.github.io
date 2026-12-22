@@ -1,3 +1,4 @@
+import { idle } from './idle.js'
 // The four off-duty drawings from the original site, joined by chapter prints.
 const W=640,H=400
 const lit = (g, x0, y0, x1, y1, a = 0.95, b = 0.18) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, `rgba(255,255,255,${b})`); return gr; };
@@ -133,7 +134,7 @@ function draw(canvas){
   }
 }
 export function memories(){
-  document.querySelectorAll('.memoir [data-item]').forEach(draw)
+  document.querySelectorAll('.memoir [data-item]').forEach(canvas=>idle(()=>draw(canvas),{timeout:400}))
   const articles=[...document.querySelectorAll('.chapters article')]
   const links=[...document.querySelectorAll('.sticky nav a')]
   const art=[...document.querySelectorAll('.relics canvas')]

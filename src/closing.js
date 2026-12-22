@@ -1,15 +1,17 @@
+import { idle } from './idle.js'
 import { watchValley } from './world.js'
 import { lastLight } from './last-light.js'
 import { walkValley, printRidge } from './laila.js'
 
 // A fixed engraving and a separate type plate keep scrolling and pointer light cheap.
-function layer(w,h){
+function layer(w,h,read=false){
   const c=document.createElement('canvas')
   c.width=w
   c.height=h
-  return c.getContext('2d')
+  return c.getContext('2d',{willReadFrequently:read})
 }
-function plate(w,h,dpr){
+// Yields between strips, so the caller can spread the work over several frames.
+function* plate(w,h,dpr){
   const back=layer(Math.round(w*dpr),Math.round(h*dpr))
   const letters=layer(back.canvas.width,back.canvas.height)
   let seed=127
@@ -17,7 +19,7 @@ function plate(w,h,dpr){
   const ink=(grey,alpha=1)=>'rgba('+Math.round(grey*.92)+','+Math.round(grey*.96)+','+grey+','+alpha+')'
   const mobile=w<680
   // Sky, ramparts and broken bridge are drawn at print size before halftoning.
-  const g=layer(1440,500)
+  const g=layer(1440,500,true)
   const poly=(tone,...points)=>{
     g.beginPath()
     for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1])
@@ -70,6 +72,7 @@ function plate(w,h,dpr){
   for(let j=0;j<4;j++){
     let crag=0
     for(let x=0;x<1440;x++){
+      if(x%90===0)yield
       const e=Math.abs((x-720)/720)
       crag=crag*.963+(rand()-.5)*8
       const y=342+j*46-195*e**1.65+Math.cos(x*.023+j)*21+Math.sin(x*.008+j*3)*34+crag
@@ -116,6 +119,7 @@ function plate(w,h,dpr){
   tower(1314,252,24,28)
   tower(1190,277,19,34)
   for(let x=0;x<1440;x++){
+    if(x%90===0)yield
     const edge=Math.abs(x-720)/720
     const y=490-Math.pow(edge,1.55)*180-80*Math.exp(-(((x-1255)/85)**2))-96*Math.exp(-(((x-182)/103)**2))+rand()*12+Math.sin(x*.058)*4
     block(10+rand()*10,x,y,1,530-y)
@@ -142,6 +146,7 @@ function plate(w,h,dpr){
   const step=mobile ? 2 : 3.85
   back.font=step*1.72+'px monospace'
   for(let y=0;y<h;y+=step*1.55){
+    yield
     for(let x=0;x<w;x+=step){
       const value=data[(Math.floor(y/h*500)*1440+Math.floor(x/w*1440))*4+2]/255
       if(value<.084&&rand()>.09)continue
@@ -151,7 +156,7 @@ function plate(w,h,dpr){
     }
   }
   // Generate the wordmark from Geist, then set it in a denser grid of type.
-  const mask=layer(Math.round(w),Math.round(h))
+  const mask=layer(Math.round(w),Math.round(h),true)
   mask.font='600 100px Geist, sans-serif'
   const size=100*w*(mobile ? .645 : .615)/mask.measureText('certifa').width
   mask.font='600 '+size+'px Geist, sans-serif'
@@ -160,6 +165,7 @@ function plate(w,h,dpr){
   const alpha=mask.getImageData(0,0,mask.canvas.width,mask.canvas.height).data
   letters.font=step*1.84+'px monospace'
   for(let y=0;y<h;y+=step*1.54){
+    yield
     for(let x=0;x<w;x+=step){
       const opacity=alpha[4*(Math.floor(y)*mask.canvas.width+Math.floor(x))+3] || 0
       if(opacity<110)continue
@@ -195,28 +201,39 @@ export function lightValley(canvas){
       (world.laila?' Laila is on the ridge.':''))
     wake()
   })
+  // Print the plate in idle time, ahead of the visitor. A resize keeps the old one meanwhile.
+  let job=0
+  function print(){
+    const width=canvas.clientWidth,height=canvas.clientHeight,id=++job
+    if(!width||!height)return
+    const dpr=Math.min(2,devicePixelRatio),work=plate(width,height,dpr)
+    function strip(deadline){
+      if(id!==job)return
+      const until=performance.now()+Math.min(8,Math.max(4,deadline.timeRemaining()))
+      let step
+      do step=work.next()
+      while(!step.done&&performance.now()<until)
+      if(!step.done){idle(strip,{timeout:120});return}
+      scene=step.value;w=width;h=height
+      canvas.width=scene.back.width
+      canvas.height=scene.back.height
+      ctx.setTransform(dpr,0,0,dpr,0,0)
+      wake()
+    }
+    idle(strip,{timeout:120})
+  }
   function wake(){
     if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw)
   }
   function draw(now){
     frame=0
-    if(!visible||document.hidden)return
+    if(!visible||document.hidden||!scene)return
     if(!reduced.matches){
       wake()
-      if(now-last<(sword.animating(now)?14:world.laila&&elapsed<9?31:50)&&scene)return
+      if(now-last<(sword.animating(now)?14:world.laila&&elapsed<9?31:50))return
       elapsed+=Math.min(.1,(now-last)/1000)
     }
     last=now
-    const dpr=Math.min(2,devicePixelRatio)
-    if(!scene||w!==canvas.clientWidth||h!==canvas.clientHeight){
-      w=canvas.clientWidth
-      h=canvas.clientHeight
-      if(!w||!h)return
-      scene=plate(w,h,dpr)
-      canvas.width=scene.back.width
-      canvas.height=scene.back.height
-      ctx.setTransform(dpr,0,0,dpr,0,0)
-    }
     const t=reduced.matches?0:now/1000
     ctx.drawImage(scene.back,0,0,w,h)
     ctx.drawImage(scene.letters,0,0,w,h)
@@ -268,8 +285,7 @@ export function lightValley(canvas){
     visible=entry.isIntersecting
     wake()
   },{threshold:.18}).observe(canvas)
-  new ResizeObserver(wake).observe(canvas)
+  document.fonts.ready.then(()=>new ResizeObserver(print).observe(canvas))
   reduced.addEventListener('change',wake)
   document.addEventListener('visibilitychange',wake)
-  document.fonts.ready.then(()=>{scene=null;wake()})
 }

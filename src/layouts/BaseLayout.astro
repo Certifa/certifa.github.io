@@ -187,15 +187,7 @@ const schema = { '@context': 'https://schema.org', '@graph': [website, person, .
     <Footer />
 
     <script>
-      import Lenis from 'lenis';
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const writeup = document.body.dataset.writeup === '1';
-
-      if (!reduce && !writeup) {
-        const lenis = new Lenis({ lerp: 0.09 });
-        const raf = (t: number) => { lenis.raf(t); requestAnimationFrame(raf); };
-        requestAnimationFrame(raf);
-      }
       setTimeout(() => document.body.classList.add('ready'), reduce ? 0 : 150);
 
       const bar = document.getElementById('progress');

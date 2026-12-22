@@ -5,6 +5,7 @@ const views = ['Room','Servers','Monitor','Laptop']
   <div class="stage">
     <img class="still" src="/lab/room.jpg" loading="lazy" alt="The night desk with three lab machines, a castle on the monitor and a laptop beside the rain-streaked window." />
     <canvas role="img" aria-label="Interactive night desk. Choose a camera view below, or use the lamp to reveal the castle outside."></canvas>
+    <button type="button" class="enter" hidden>Explore in 3D</button>
     <div class="tools" role="group" aria-label="Room lighting and display">
       <button type="button" class="lamp" aria-pressed="true" aria-label="Desk lamp" title="Switch the lamp to change the view outside">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -23,17 +24,33 @@ const views = ['Room','Servers','Monitor','Laptop']
 </div>
 
 <script>
+  import { atPause } from '../idle.js'
   const room = document.querySelector<HTMLElement>('.studio-room')
   if(room){
+    const load = () => import('../lab/room.js').then(({ mount })=>mount(room)).catch(err=>{
+      room.classList.add('fallback')
+      console.warn('Using the still lab view',err)
+    })
+    // Slow devices keep the photo and only build the 3D room on request.
+    const calm = document.documentElement.classList.contains('calm')
+    const enter = room.querySelector<HTMLButtonElement>('.enter')!
+    room.classList.toggle('fallback',calm)
+    enter.hidden = !calm
+    enter.addEventListener('click',()=>{
+      enter.textContent = 'Opening…'
+      enter.disabled = true
+      // Let the label paint before the build takes over.
+      setTimeout(()=>{
+        room.classList.remove('fallback')
+        load().then(()=>{enter.hidden = true})
+      },60)
+    })
     const lazy = new IntersectionObserver(([entry])=>{
       if(!entry.isIntersecting) return
       lazy.disconnect()
-      import('../lab/room.js').then(({ mount })=>mount(room)).catch(err=>{
-        room.classList.add('fallback')
-        console.warn('Using the still lab view',err)
-      })
+      atPause(load)
     },{rootMargin:'820px'})
-    lazy.observe(room)
+    if(!calm)lazy.observe(room)
   }
 </script>
 
@@ -57,6 +74,8 @@ const views = ['Room','Servers','Monitor','Laptop']
   button{font:inherit;justify-content:center;cursor:pointer;background:none;color:#a6a7af;border:0;margin:0;transition:color .22s}
   button:focus-visible{outline:2px solid #bbc9f5;outline-offset:2px}
   .tools button{background:rgba(12,13,17,.83);border:1px solid #ffffff27;backdrop-filter:blur(8px);border-radius:8px;min-width:36px;height:36px;color:#c6c7d0}
+  .enter{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 16px;background:#0c0d11e6;border:1px solid #ffffff3d;border-radius:8px;color:#f2f3f7;font-size:14px;font-weight:500}
+  .enter[hidden]{display:none}
   .lamp[aria-pressed=true]{color:#ffdaa4}
   .ascii-mode{font:12px var(--mono,monospace);padding:0 10px}
   .ascii-mode[aria-pressed=true]{background:#e7eaf3;color:#0b0c11}

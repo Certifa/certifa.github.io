@@ -328,7 +328,9 @@ export function mount(root){
   scene.environmentIntensity=.53
   const fill=new T.DirectionalLight(0xe4edff,1.16);fill.position.set(-2,-2,4);scene.add(fill)
   const rotation=new T.Quaternion(),target=new T.Quaternion(),pos=V()
-  let prev=0,frameId=0,time=0,phase=0,x=0,y=0,mx=0,my=0,active=false,lastLCD=-1,boot=0,awake=false
+  let prev=0,frameId=0,time=0,phase=0,x=0,y=0,mx=0,my=0,active=false,lastLCD=-1,boot=0,awake=false,cost=0
+  // If the still is already on screen, continue from the open console.
+  if(!root.querySelector('.still').hidden){boot=1;awake=true}
   function resize(){
     const size=canvas.clientWidth
     if(!size)return
@@ -340,7 +342,8 @@ export function mount(root){
     if(!active||document.hidden||root.querySelector('dialog').open)return
     const reduced=motion.matches
     if(!reduced)frameId=requestAnimationFrame(frame)
-    if(!dirty&&(reduced||now-prev<16))return
+    if(!dirty&&(reduced||now-prev<Math.max(16,cost*2.5)))return
+    const start=performance.now()
     const dt=Math.min(.06,(now-prev)/1000);prev=now
     const rect=canvas.getBoundingClientRect()
     if(rect.top<innerHeight-rect.height*.47||inspecting)awake=true
@@ -387,6 +390,7 @@ export function mount(root){
     renderer.render(scene,cam)
     if(!root.classList.contains('live'))root.classList.add('live')
     dirty=false
+    cost=performance.now()-start
   }
   function sync(){
     cancelAnimationFrame(frameId);dirty=true

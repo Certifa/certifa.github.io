@@ -1,5 +1,22 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import sharp from 'sharp';
+import { visit } from 'unist-util-visit';
+
+// Writeup screenshots: serve the .webp beside each .png and reserve its height.
+// New screenshot? Run `node scripts/webp.mjs` once.
+const screenshots = () => async (tree) => {
+  const images = [];
+  visit(tree, 'element', (node) => {
+    if (node.tagName === 'img' && node.properties.src?.startsWith('/images/')) images.push(node.properties);
+  });
+  for (const img of images) {
+    const webp = img.src.replace(/\.png$/, '.webp');
+    const size = await sharp('public' + decodeURI(webp)).metadata().catch(() => null);
+    if (size) Object.assign(img, { src: webp, width: size.width, height: size.height });
+    img.decoding = 'async';
+  }
+};
 
 export default defineConfig({
   site: 'https://certifa.net',
@@ -27,6 +44,7 @@ export default defineConfig({
     inlineStylesheets: 'never',
   },
   markdown: {
+    rehypePlugins: [screenshots],
     shikiConfig: {
       theme: 'github-dark',
       wrap: true,
