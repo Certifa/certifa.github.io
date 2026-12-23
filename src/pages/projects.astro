@@ -91,14 +91,15 @@ const chapters = [['aegis','Aegis'],['netgrade','Netgrade'],['tools','Personal t
       <article class="tool" id="htb-tracker">
         <canvas data-art="book" aria-hidden="true"></canvas>
         <h3>htb-tracker</h3>
-        <p>The checklist I follow on every Hack The Box machine. Enter the target once and every command is filled in.</p>
+        <p>The checklist I follow on every Hack The Box machine. It shows the next step, with the command already filled in.</p>
         <details>
           <summary>Details</summary>
           <ul>
-          <li>Pick Linux or Windows / AD and see only those steps</li>
-          <li>Notes on every step, saved in your browser and nowhere else</li>
-          <li>Commands and the /etc/hosts line, ready to copy</li>
-          <li>One button copies the whole box to Obsidian</li>
+          <li>Paste an nmap scan and it adds steps for the services it finds</li>
+          <li>Separate steps for Linux and for Windows / AD</li>
+          <li>A statue that gets sharper as you finish steps</li>
+          <li>Notes on every step, saved only in your browser</li>
+          <li>Exports the whole box to Obsidian</li>
         </ul>
         </details>
         <footer><span>React · Vite</span><a href="https://certifa.net/htb-tracker/">Live ↗</a></footer>
@@ -106,14 +107,15 @@ const chapters = [['aegis','Aegis'],['netgrade','Netgrade'],['tools','Personal t
       <article class="tool" id="nmapfullscan">
         <canvas data-art="astrolabe" aria-hidden="true"></canvas>
         <h3>nmapfullscan</h3>
-        <p>One command for the first scan of every box. It sweeps all TCP ports, then runs the slow checks only on the open ones.</p>
+        <p>One command for the first scan of every box. It finds the open ports, then tells you what they point to and what to run next.</p>
         <details>
           <summary>Details</summary>
           <ul>
-          <li>Live output, and a short list of open ports at the end</li>
-          <li>Three speeds: safe, balanced and fast</li>
-          <li>Also checks the top 100 UDP ports</li>
-          <li>Saves everything as text and XML</li>
+          <li>All TCP ports, plus the top 100 UDP ports</li>
+          <li>Looks again at ports that gave no answer, and says what it can’t be sure of</li>
+          <li>Finds hostnames and prints the /etc/hosts line</li>
+          <li>Continues a scan that was cut off</li>
+          <li>Saves a summary you can paste into htb-tracker</li>
         </ul>
         </details>
         <footer><span>Python · Nmap</span><a href="https://github.com/Certifa/nmapfullscan">Source ↗</a></footer>
@@ -125,14 +127,13 @@ const chapters = [['aegis','Aegis'],['netgrade','Netgrade'],['tools','Personal t
         <details>
           <summary>Details</summary>
           <ul>
-          <li>Bash, Python, netcat, PHP and PowerShell</li>
-          <li>Reads your VPN address from tun0</li>
-          <li>Bash, Python and netcat tested on a real listener</li>
-          <li>Works offline, with no dependencies</li>
-          <li>For labs and authorised testing only</li>
+          <li>Bash, Python, netcat and PHP payloads</li>
+          <li>--tun0 reads the VPN interface IP for you</li>
+          <li>Fully offline, nothing phones home</li>
+          <li>Authorised testing and labs only</li>
         </ul>
         </details>
-        <footer><span>Python</span><a href="https://github.com/Certifa/ShellForge">Source ↗</a></footer>
+        <footer><span>Python · Rich</span><a href="https://github.com/Certifa/ShellForge">Source ↗</a></footer>
       </article>
     </div>
   </section>
@@ -246,7 +247,7 @@ const chapters = [['aegis','Aegis'],['netgrade','Netgrade'],['tools','Personal t
   figcaption p span{border-left:1px solid #373230;color:var(--ice);margin-left:16px;padding-left:16px;line-height:1}
   #tools{padding:68px 0}
   #tools h2{font-size:clamp(38px,3.8vw,52px)}
-  .tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5%}
+  .tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5%;align-items:start}
   .tool{display:flex;flex-direction:column;min-width:0}
   .tool canvas{aspect-ratio:1.72;margin:10px 0 17px}
   h3{font-size:27px;letter-spacing:-.035em}
