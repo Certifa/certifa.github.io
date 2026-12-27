@@ -39,13 +39,13 @@ Explicitly *not* claimed as differentiators, though both are true of Mike: equal
 - Static Astro site with no database, no auth, and no server-side code. The only backend touchpoint is a Cloudflare Worker handling the contact form at `forms.certifa.net`.
 - Hosted on GitHub Pages at **certifa.net**.
 - **HackTheBox streaming policy is a hard constraint.** No walkthrough may be published for an active machine, and this applies to every representation of a chain, including diagrams and summaries, not only prose. Active boxes ship as a locked notice.
-- Content today: 9 writeups, 8 published and 1 (`htb-pirate`) locked pending retirement.
+- Content on 2026-12-27: 9 writeups, all of retired machines and all published.
 - Share cards are build output rendered with CanvasKit, not files in the repo. Their URL version must be bumped when the card design changes, because platforms cache previews by URL.
-- Background effects come from a third-party AIDesigner WebGL runtime loaded from CDN, opt-in per page. The hero's background depends on that CDN staying up.
+- The 3D room and the cartridge use Three.js, the other scenes are drawn on canvas. Everything is served from the site itself. Slow devices get a still image first.
 
 ## Brand Commitments
 
-- **Name and identity:** Certifa (Mike). The brand mark is a hexagon node with an attack path climbing out of it, chosen by Mike over the shield the design exports specified.
+- **Name and identity:** Certifa (Mike Bliek). The wordmark is "certifa" in lower case, the icon is a blue "c".
 - **Voice:** first person, confident but not arrogant. Technical but accessible to both recruiters and hackers. Short sentences, active voice, English.
 - **Framing:** Mike is presented as an offensive-security **student**, and that framing is deliberate. Active Directory, Linux and web are described as three equal focus areas, never as a Windows-only profile.
 - **No em dashes** in prose written for the site.
@@ -58,14 +58,15 @@ Real material the site can draw on:
 
 - 9 HackTheBox writeups in `src/content/writeups/`, with screenshots under `public/images/writeups/<box>/`
 - Box art for all 9 machines at `public/og-avatars/<box>.png`
-- Five real projects listed in `src/pages/projects.astro`, including the HTB Tracker dashboard (`certifa.github.io/htb-tracker/`) and this site itself
-- HackTheBox profile (`app.hackthebox.com/users/Certifa`), GitHub (`github.com/Certifa`), LinkedIn (`linkedin.com/in/certifa`), Discord (`Quetro`), email (`mike@certifa.net`)
-- Standing on HackTheBox: Master rank, peak Pro Hacker, 50+ machines across Easy to Insane
-- Personal facts: 24, Utrecht, Netherlands. Hogeschool Utrecht, Cybersecurity & Cloud BSc, in progress. Parrot with tmux, vim and Burp.
+- Five real projects on `/projects/`: Aegis, Netgrade (with Jayden), htb-tracker, nmapfullscan and ShellForge
+- Profiles: the links in `src/pages/contact.astro` are the right ones. Discord is `Certifa`, email is `mike@certifa.net`
+- Certificates: CJCA (September 2026) and CPTS (November 2026), both on Credly. Studying for CRTO
+- Student Cyber Security & Cloud at Hogeschool Utrecht, looking for a pentesting internship in the Utrecht region from September 2027. Hybrid or remote works too. Dutch and English
 
 Absences that future work must not paper over:
 
-- **No certifications are held.** CJCA exam is booked, CPTS is next, CCNA is planned. The roadmap may be shown; a held credential may not be implied.
+- **CRTO is not passed yet.** It may be shown as studying, never as held.
+- Internship length and hours per week are not known yet. Leave them out until Mike gives them.
 - No testimonials, client work, employment history, press, or third-party endorsements exist.
 - No uptime figures, visitor counts, or other live telemetry exist.
 
