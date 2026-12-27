@@ -102,7 +102,7 @@ const chapters = [['aegis','Aegis'],['netgrade','Netgrade'],['tools','Personal t
           <li>Exports the whole box to Obsidian</li>
         </ul>
         </details>
-        <footer><span>React · Vite</span><a href="https://certifa.net/htb-tracker/">Live ↗</a></footer>
+        <footer><span>React · Vite</span><nav aria-label="htb-tracker links"><a href="https://github.com/Certifa/htb-tracker">Source ↗</a><a href="https://certifa.net/htb-tracker/">Live ↗</a></nav></footer>
       </article>
       <article class="tool" id="nmapfullscan">
         <canvas data-art="astrolabe" aria-hidden="true"></canvas>
@@ -256,6 +256,7 @@ const chapters = [['aegis','Aegis'],['netgrade','Netgrade'],['tools','Personal t
   .tool details{margin-top:auto}
   .tool ul{padding-left:17px;overflow-wrap:anywhere}
   .tool footer{display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid #262627;font:12px var(--mono);color:#a6a6af}
+  .tool footer nav{display:flex;gap:14px}
   .tool footer a::after{right:0}
   .tool footer a{min-width:44px;justify-content:flex-end;font:500 14px var(--sans);color:var(--paper)}
   .contact{padding:54px 0;display:flex;align-items:end;justify-content:space-between;gap:18px;flex-wrap:wrap}
