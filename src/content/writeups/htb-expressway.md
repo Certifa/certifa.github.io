@@ -155,6 +155,8 @@ ike@expressway:~$ ls
 user.txt
 ```
 
+![user.txt as ike](/images/writeups/expressway/user.png)
+
 That was the way in. I never had to connect to the VPN itself.
 
 ---
@@ -201,6 +203,8 @@ chmod +x exploit.sh
 root@expressway:/# ls /root/
 root.txt
 ```
+
+![root shell via CVE-2025-32463](/images/writeups/expressway/root.png)
 
 ---
 

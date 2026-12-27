@@ -74,7 +74,7 @@ A reader who does not know the box understands why each step comes next, and can
 1. **Why before how.** Above each important command: what I saw, and why I try this.
 2. **Mike's voice.** First person, plain full sentences. No "we", no "now you". Sentence-case headings, no em dashes.
 3. **Nothing invented.** Every claim comes from his notes, output or screenshots. If he no longer knows, say so or leave it out. His 2025 texts for Return and DarkZero are in commit `4446e3f`, `docs/writeups/htb/`.
-4. **Output as text.** Screenshots only for what has to be seen: a web page, BloodHound. Copy output exactly, blocks without a language scroll sideways.
+4. **Output as text, and his screenshots stay.** Never remove a screenshot Mike placed: they show that he did it. Put the output next to it as text, copied exactly. Blocks without a language scroll sideways.
 5. **Explain the flaw.** One short part per vulnerability: what goes wrong and why this works.
 6. **What did not work**, when there is evidence for it.
 7. **Headings that say something.** "Catch the login with netcat", not "Steps".

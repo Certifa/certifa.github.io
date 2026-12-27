@@ -60,6 +60,8 @@ PORT   STATE SERVICE VERSION
 Service Info: Host: gavel.htb; OS: Linux; CPE: cpe:/o:linux:linux_kernel
 ```
 
+![nmap: ports 22 and 80 open](/images/writeups/gavel/nmap.png)
+
 The scan of the 100 most common UDP ports did not find an open one. That leaves SSH and a website, and I had no login for SSH, so everything had to come from the website.
 
 ---
@@ -78,6 +80,8 @@ The site itself only shows the pages it wants me to see, so I let ffuf try commo
 ffuf -w /usr/share/seclists/Discovery/Web-Content/common.txt \
   -u http://gavel.htb/FUZZ -e .php
 ```
+
+![ffuf results with .git, admin.php and inventory.php](/images/writeups/gavel/ffuf.png)
 
 Key finds:
 - `/admin.php`: admin dashboard (requires auth)
@@ -103,6 +107,8 @@ git-dumper http://gavel.htb/.git/ ./gavel-source
 [-] Fetching http://gavel.htb/.git/config [200]
 [...]
 ```
+
+![git-dumper extracting source](/images/writeups/gavel/git-dumper.png)
 
 Now I had the full PHP source, and I could look for mistakes by reading instead of guessing.
 
@@ -242,6 +248,8 @@ bash: no job control in this shell
 www-data@gavel:/var/www/html/gavel/includes$
 ```
 
+![shell as www-data](/images/writeups/gavel/www%20data.png)
+
 `www-data` is only the account of the web server. `auctioneer` also exists as a user on the machine, so I tried the cracked password there too, and it was the same.
 
 ```bash
@@ -253,6 +261,8 @@ auctioneer@gavel:/var/www/html/gavel/includes$ cd /home/auctioneer
 auctioneer@gavel:~$ ls
 user.txt
 ```
+
+![user.txt as auctioneer](/images/writeups/gavel/user.png)
 
 ---
 
@@ -272,6 +282,8 @@ item:
   rule_msg: "Your bid must be at least 20% higher than the previous bid and sado isn't allowed to buy this item."
   rule: "return ($current_bid >= $previous_bid * 1.2) && ($bidder != 'sado');"
 ```
+
+![sample.yaml](/images/writeups/gavel/sample-yaml.png)
 
 There is the same `rule` field again, but this time a daemon reads it, and that daemon runs as root.
 
@@ -337,6 +349,10 @@ uid=1001(auctioneer) gid=1002(auctioneer) euid=0(root) groups=1002(auctioneer),1
 rootbash-5.1# ls /root/
 root.txt  scripts
 ```
+
+![root shell via SUID bash](/images/writeups/gavel/root.png)
+
+![root.txt](/images/writeups/gavel/pwned.png)
 
 ---
 
