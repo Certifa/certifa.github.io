@@ -144,7 +144,7 @@ Breaking down the payload:
 
 - `() { :; }` → an empty, do-nothing function. It's the bait: Bash recognises the `() { ... }` shape in an env var and enters the vulnerable function-parsing path. Without it, the payload is just an inert string.
 - `;` → the exact spot where patched Bash stops and vulnerable Bash keeps executing.
-- `echo; echo;`: prints blank lines so my output doesn't collide with the CGI response headers. **This matters in practice:** running the command bare (e.g. just `id` with no `/bin/bash -c` wrapper) returned a 500 Internal Server Error, because the command's output corrupted the CGI header/body structure Apache expects. The wrapper + echoes keep the response valid.
+- `echo; echo;` → a blank line ends the CGI headers, and everything after it is the page. **This matters in practice:** without it, my output ends up where Apache expects headers, and it answers with a 500 Internal Server Error.
 - `/bin/bash -c "id"` → the command I actually want to run on the server.
 
 ### Reverse shell
@@ -216,7 +216,7 @@ id
 
 - **403 isn't a dead end.** A forbidden directory (`cgi-bin/`) still hides reachable scripts inside it, always fuzz deeper with relevant extensions (`.sh`, `.cgi`, `.pl`).
 - **Shellshock targets the interpreter, not the script.** Any CGI script backed by a vulnerable Bash is exploitable, regardless of what the script actually does, because the injection fires during Bash's environment parsing.
-- **Theoretical vs. practical payloads differ.** The minimal trigger is `() { :; };`, but reliable output through CGI needed the `/bin/bash -c` wrapper, bare commands 500'd on the CGI output format.
+- **Theoretical vs. practical payloads differ.** The minimal trigger is `() { :; };`, but to read the output through CGI I needed an `echo` first, because the blank line ends the headers.
 - **`sudo -l` → GTFOBins is a reflex.** Any binary listed there with a sudo entry that can spawn a shell is very likely the way to root. This single habit roots a large share of easy/medium boxes.
 - **Don't over-engineer the path.** The SSH user enumeration CVEs were real but unnecessary; Shellshock was the direct route. Recognising the direct route saves time.
 

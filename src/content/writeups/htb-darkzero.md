@@ -4,7 +4,7 @@ date: 2025-11-21
 tags: [windows, active-directory, mssql, kerberos, CVE-2024-30088, unconstrained-delegation, dcsync, rubeus, privesc]
 difficulty: hard
 platform: HTB
-description: "Active Directory box featuring MSSQL lateral movement across two domains, kernel exploitation (CVE-2024-30088) via Metasploit, and a captured DC01 ticket via Rubeus + PetitPotam to DCSync the second domain."
+description: "Active Directory box featuring MSSQL lateral movement across two domains, kernel exploitation (CVE-2024-30088) via Metasploit, and a captured DC01 ticket via Rubeus + PetitPotam to DCSync the first domain."
 summary: "MSSQL links cross two domains, then a captured DC01 ticket allows a DCSync"
 featured: true
 scene: void

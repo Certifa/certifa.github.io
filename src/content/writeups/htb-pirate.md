@@ -445,7 +445,7 @@ Administrator on WEB01. `user.txt` is at `C:\Users\a.white\Desktop\user.txt`.
 
 ### Why moving an SPN works
 
-`secretsdump` against WEB01 pulls LSA secrets, including a `DefaultPassword` entry. `a.white` was configured for auto-logon, and Windows stores that password in the registry in plaintext:
+`secretsdump` against WEB01 pulls LSA secrets, including a `DefaultPassword` entry. `a.white` was configured for auto-logon, and Windows keeps that password as an LSA secret. It is encrypted in the registry, but an administrator can decrypt it:
 
 ```bash
 impacket-secretsdump -k -no-pass WEB01.pirate.htb
@@ -567,7 +567,7 @@ impacket-getST 'PIRATE.HTB/a.white_adm:NewP@ss2026!' \
 [*] Saving ticket in Administrator@CIFS_DC01.pirate.htb@PIRATE.HTB.ccache
 ```
 
-`-altservice` works because the S4U2Proxy ticket's service field isn't covered by the KDC's signature in a way that prevents client-side substitution. The delegation check validated `HTTP/WEB01.pirate.htb` as a permitted target, and the resulting ticket can be relabeled to a different service class (CIFS) against the same target host referenced by that SPN, which now resolves to DC01.
+`-altservice` works because the name of the service is not in the encrypted part of a ticket. I can change it and the ticket stays valid. The KDC only checked `HTTP/WEB01.pirate.htb`, which `a.white_adm` may use. That SPN now belongs to DC01, so the ticket is encrypted with the key of DC01. File sharing (CIFS) on DC01 runs under the same computer account, so it can open the ticket and accepts it.
 
 ```bash
 export KRB5CCNAME=Administrator@CIFS_DC01.pirate.htb@PIRATE.HTB.ccache
@@ -606,7 +606,7 @@ nt authority\system
 - **For a relay, look at the protections on the target.** LDAPS without channel binding on DC01 made this work, not SMB signing on WEB01. The coerced machine only supplies the identity, and a computer account may write RBCD on its own object.
 - **`--remove-mic` is what makes SMB→LDAP relay survive MIC enforcement.** Without it, the signing request from the SMB client carries over and LDAP rejects the session, even when the server doesn't enforce signing.
 - **SPNs are attributes, not identities.** Kerberos resolves whatever object currently holds the SPN string. Moving one is a legitimate abuse primitive whenever `WriteSPN` is available on a target I don't already control.
-- **`-altservice` changes ticket service class client-side.** Constrained delegation scoped to `HTTP/target` doesn't stop the resulting ticket from being requested as `CIFS/target` if the KDC's delegation check doesn't independently validate the service type against intent.
+- **The service name in a ticket is not protected.** Delegation limited to `HTTP/target` does not stop me from using the ticket for `CIFS/target`, as long as both services run under the same account.
 - **LSA secrets on a box with auto-logon configured = plaintext creds.** Always run `secretsdump` even after landing admin; auto-logon `DefaultPassword` entries are a common credential-reuse pivot.
 
 If this were a real network, I would advise the owner to:
@@ -677,3 +677,5 @@ psexec.py -k -no-pass DC01.pirate.htb
 - [NTLM relay to LDAP/LDAPS and RBCD abuse (ntlmrelayx)](https://github.com/fortra/impacket)
 - [Resource-Based Constrained Delegation (RBCD) abuse primitives](https://www.thehacker.recipes/ad/movement/kerberos/delegations/rbcd)
 - [Constrained delegation, protocol transition, and S4U2Proxy service substitution](https://www.thehacker.recipes/ad/movement/kerberos/delegations/constrained)
+- [RFC 4120: the parts of a Kerberos ticket](https://www.rfc-editor.org/rfc/rfc4120#section-5.3)
+- [Microsoft: Autologon keeps the password as an LSA secret](https://learn.microsoft.com/en-us/sysinternals/downloads/autologon)

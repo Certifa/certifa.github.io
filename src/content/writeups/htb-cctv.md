@@ -27,7 +27,7 @@ chain: ["Default creds", "Blind SQLi", "SSH", "motionEye", "root"]
 - Port 80 serves a CCTV landing page with ZoneMinder v1.37.63 at `/zm/`, accessible with default `admin:admin`
 - CVE-2024-51482: the `tid` parameter on ZoneMinder's event tag removal endpoint is concatenated into SQL unsanitised. Time-based blind injection dumps `zm.Users`
 - Crack `mark`'s bcrypt hash and SSH in
-- `ss -tlnp` shows two services bound to loopback: motionEye on `8765` and the Motion control API on `7999`. SSH local port forward reaches motionEye, whose admin password sits in plaintext in `/etc/motioneye/motion.conf`
+- `ss -tlnp` shows two services bound to loopback: motionEye on `8765` and the Motion control API on `7999`. SSH local port forward reaches motionEye, whose stored admin hash works as the password and sits readable in `/etc/motioneye/motion.conf`
 - CVE-2025-60787: the Image File Name field is passed to Motion's config without sanitisation. Motion runs as root, so the filename executes as root
 
 ## Tools Used
@@ -173,7 +173,7 @@ Parameter: tid (GET)
 [*] retrieved: $2y$10$<redacted>
 ```
 
-A bcrypt hash over a time-based channel is roughly a second per character. Enumerating usernames first, then pulling exactly one hash, is the difference between minutes and hours.
+A time-based channel is slow. Every character takes several requests, and each hit waits three seconds. A bcrypt hash has 60 characters, so I asked for the usernames first and then for exactly one hash.
 
 I cracked the hash offline and tried the password on SSH:
 
@@ -224,7 +224,7 @@ ssh -N -L 9765:127.0.0.1:8765 mark@cctv.htb
 
 After that I could open motionEye at `http://127.0.0.1:9765`.
 
-### Plaintext credentials in config
+### A hash that works as a password
 
 ```bash
 cat /etc/motioneye/motion.conf
@@ -237,7 +237,7 @@ cat /etc/motioneye/motion.conf
 # @normal_password
 ```
 
-The `@admin_password` value looks like a SHA1 digest and is not one. motionEye stores the password verbatim, so the 40 hex characters are the literal string to type into the login form.
+`@admin_password` is a SHA1 hash: motionEye hashes the password before it saves it. Normally I would have to crack that. But at login motionEye accepts two things, the real password and the stored value itself. So I could type these 40 characters into the login form as they are.
 
 ![motionEye login page](/images/writeups/cctv/motioneye-login.png)
 
@@ -306,7 +306,7 @@ cat /root/root.txt
 ## Lessons Learned
 
 - **Check form field names before scripting a login.** `username`/`password` against `user`/`pass` still returns a cookie, just an unauthenticated one. Everything downstream then 401s and the failure reads like session expiry rather than a bad login. Confirm the session is authenticated before blaming the exploit.
-- **Try a hash-looking string as a literal password first.** motionEye's `@admin_password` is 40 hex characters and is not a digest. Thirty seconds of trying it beats an hour of cracking something that was never hashed.
+- **Try a stored hash as the password first.** motionEye accepts the value from its own config file at login. Thirty seconds of trying beats an hour of cracking.
 - **Narrow sqlmap when the channel is slow.** `--technique=T` skips detection methods that misfire on the query structure, and `--no-cast` avoids a wrapper that breaks extraction. Pull usernames first, then one targeted hash. Time-based extraction of a full table is not a plan.
 - **Client-side validation lives on the attacker's machine.** One line in the console removes it. Any field validated only in the browser should be treated as unvalidated.
 - **`ss -tlnp` on every foothold.** Loopback-bound services are invisible to the external scan and are usually the ones written assuming a trusted caller. That assumption is what an SSH forward breaks.
@@ -367,4 +367,4 @@ nc -lvnp 4444
 - [BwithE/CVE-2024-51482 PoC](https://github.com/BwithE/CVE-2024-51482)
 - [CVE-2025-60787, motionEye Image File Name RCE (GHSA-j945-qm58-4gjx)](https://github.com/advisories/GHSA-j945-qm58-4gjx)
 - [ZoneMinder GitHub](https://github.com/ZoneMinder/zoneminder)
-- [motionEye GitHub](https://github.com/motioneye-project/motioneye)
+- [motionEye GitHub](https://github.com/motioneye-project/motioneye), with [the login check in version 0.43.1b4](https://github.com/motioneye-project/motioneye/blob/0.43.1b4/motioneye/handlers/base.py)

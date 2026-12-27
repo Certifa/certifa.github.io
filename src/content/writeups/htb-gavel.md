@@ -285,7 +285,9 @@ item:
 
 ![sample.yaml](/images/writeups/gavel/sample-yaml.png)
 
-There is the same `rule` field again, but this time a daemon reads it, and that daemon runs as root.
+There is the same `rule` field again, but this time a daemon reads it, and that daemon runs as root. When I submit an item, it tests the rule right away. That is the difference with the admin panel, where the web server ran my rule as `www-data`.
+
+The sample puts the fields under `item:`, but `gavel-util` wants them at the top level, so I left that line out of my own files.
 
 The owner did think of this. The file `/opt/gavel/.config/php/php.ini` blocks functions such as `system()` for these rules. But writing files is still allowed, and root may write everywhere, also in that same `php.ini`. So the first rule removes the restrictions, and the second one uses the freedom.
 
@@ -306,7 +308,7 @@ EOF
 /usr/local/bin/gavel-util submit /home/auctioneer/fix_ini.yaml
 ```
 
-I placed a bid on the "fixini" auction on the website, so the rule ran. Then I checked the result:
+The daemon tested the rule while I submitted it, so the file had already changed. I also placed a bid on the "fixini" auction, but that was not needed. I checked the result:
 
 ```bash
 cat /opt/gavel/.config/php/php.ini
@@ -330,7 +332,7 @@ EOF
 /usr/local/bin/gavel-util submit /home/auctioneer/rootshell.yaml
 ```
 
-After a bid on the "rootshell" auction the file was there:
+Again the rule ran when I submitted it, and the file was there:
 
 ```bash
 ls -l /opt/gavel/rootbash
@@ -376,4 +378,5 @@ If this were a real network, I would advise the owner to:
 
 - [git-dumper](https://github.com/arthaud/git-dumper)
 - [SQLi in PDO](https://slcyber.io/research-center/a-novel-technique-for-sql-injection-in-pdos-prepared-statements/)
+- [0xdf: Gavel, with a look inside the daemon](https://0xdf.gitlab.io/2026/03/14/htb-gavel.html)
 - [Linux privilege escalation basics](https://delinea.com/blog/linux-privilege-escalation)

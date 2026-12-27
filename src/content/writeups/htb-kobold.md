@@ -25,9 +25,9 @@ chain: ["TLS cert", "Subdomain", "MCPJam RCE", "docker group", "root"]
 ## TL;DR
 
 - Wildcard SAN `*.kobold.htb` in the TLS cert → `ffuf` vhost fuzzing finds `mcp.kobold.htb` (MCPJam Inspector v1.4.2) and `bin.kobold.htb` (PrivateBin)
-- MCPJam's backend is localhost-only on `6274`; the nginx vhost is what exposes it. The exploit fails against port 3552 and only works through `https://mcp.kobold.htb` with `-Lk`
+- MCPJam's backend is localhost-only on `6274`; the nginx vhost is what exposes it. The exploit fails against port 3552 and only works through `https://mcp.kobold.htb` with `-k`
 - `/api/mcp/connect` takes `command` and `args` and runs them unauthenticated (CVE-2026-23744) → reverse shell as `ben`
-- `ben` is in the `docker` group but `docker` commands return permission denied → `newgrp docker` → mount `/` into a container and `chroot` → root
+- `docker` commands return permission denied, but `ben` may join the `docker` group → `newgrp docker` → mount `/` into a container and `chroot` → root
 
 ## Tools Used
 
@@ -39,7 +39,7 @@ chain: ["TLS cert", "Subdomain", "MCPJam RCE", "docker group", "root"]
 echo "10.129.x.x kobold.htb mcp.kobold.htb bin.kobold.htb" | sudo tee -a /etc/hosts
 ```
 
-Both subdomains are found during enumeration, added here together for convenience. All requests to the MCPJam vhost need `-Lk` (nginx 301s to HTTPS, cert is self-signed).
+Both subdomains are found during enumeration, added here together for convenience. All requests to the MCPJam vhost need `-k`, because the certificate is self-signed.
 
 ---
 
@@ -132,7 +132,7 @@ curl http://10.129.x.x:3552/api/mcp/connect -H "Content-Type: application/json" 
 
 Port 3552 serves the SvelteKit frontend only. The MCPJam backend listens on `127.0.0.1:6274`, confirmed post-shell from `/proc/net/tcp` (`1882` = 6274). nginx proxies the `mcp.kobold.htb` vhost to that localhost backend.
 
-The backend is therefore never directly network-exposed. The nginx vhost is what makes an unauthenticated local API remotely reachable, a reverse proxy quietly widening a service's trust boundary.
+On this box the backend is therefore not directly exposed to the network. The nginx vhost makes it reachable again.
 
 ### PrivateBin on bin.kobold.htb
 
@@ -152,7 +152,7 @@ MCP is a protocol for connecting an LLM to external tool servers. Those servers 
 
 The bug is the absence of a boundary around that function. `/api/mcp/connect` accepts a `serverConfig` object containing `command` and `args`, spawns the process, and asks for no authentication. Confirmed by exploitation: the values are passed to the OS unsanitised.
 
-That's tolerable when the API is bound to loopback on a developer's laptop, which is MCPJam's design assumption. It stops being tolerable the moment a reverse proxy publishes it. The vulnerability isn't in the code path. It's in the deployment invalidating the assumption the code path was written under.
+By default MCPJam Inspector up to 1.4.2 also listens on `0.0.0.0`, so on every network interface. According to the [advisory](https://github.com/advisories/GHSA-232v-j27c-5pp6) that is the vulnerability: anyone who can reach the port can start a program, without logging in. On this box someone had limited it to `127.0.0.1`, which would have kept me out. But nginx passes `mcp.kobold.htb` on to that same port, and with that it was open again.
 
 ### Proving RCE
 
@@ -173,7 +173,7 @@ curl -Lk https://mcp.kobold.htb/api/mcp/connect \
   }'
 ```
 
-`-L` follows the nginx 301 from HTTP to HTTPS; `-k` skips validation of the self-signed cert. Without both, the request never reaches the backend. This is the same failure mode as hitting 3552 directly and is easy to misread as "the exploit doesn't work."
+`-k` skips the check of the self-signed certificate. Without it curl stops before it sends anything. `-L` follows a redirect, but this address already starts with `https://`, so I did not need it here.
 
 Shell received as `ben`.
 
@@ -224,14 +224,9 @@ cat /proc/1484/environ
 
 No usable API surface, no credential leak. Dead end.
 
-### Group membership
+### A group that has to be switched on
 
-```bash
-id
-# uid=1000(ben) gid=1002(ben) groups=1002(ben),20(dialout),...,1000(docker),1001(podman)
-```
-
-`docker` is present in the group list. That's the privesc.
+Docker is installed, but `docker` commands returned permission denied for `ben`. `newgrp docker` changed that. It starts a new shell with `docker` as the active group, and it did not ask for a password. So `ben` is allowed in that group, and that is the way to root.
 
 ---
 
@@ -243,7 +238,9 @@ The Docker daemon runs as root and its Unix socket is group-owned by `docker`. A
 
 The container is just the delivery mechanism. Mounting `/` at `/mnt` and calling `chroot` makes the host's real filesystem the container process's root, and that process is uid 0. Every host-level permission check is bypassed because none of them are consulted. The kernel is asked by root, from a process whose namespace already contains the host's files.
 
-The catch on this box is the session. `docker` commands returned permission denied, even though `ben` is in the group. `newgrp docker` fixed it: it starts a new shell with `docker` as the active group, with no logout and no re-login.
+The strange part is why I needed `newgrp`. Linux keeps the members of a group in two files. A login takes its groups from `/etc/group`, and `ben` is not in the `docker` line there. `newgrp` also looks in `/etc/gshadow`, and that file does list him. So a normal shell of `ben` never shows the group, but he can join it whenever he wants.
+
+[0xdf explains this in his writeup](https://0xdf.gitlab.io/2026/08/01/htb-kobold.html) and credits IppSec for finding it. It is a shortcut the maker of the box did not intend. The planned route goes through PrivateBin and Arcane, the two I had left behind.
 
 ### Mount the host and take root
 
@@ -278,9 +275,9 @@ id
 
 ## Lessons Learned
 
-- **`newgrp` when a group privesc "should" work but doesn't.** A process gets its groups when it starts, so a shell from an exploited service can miss a group the account does have. Compare `id` (this shell) with `id <user>` (the account). `newgrp <group>` starts a new shell with that group active. Applies to any group-based path, not just `docker`.
+- **`id` does not show every group I can use.** It shows the groups of this shell. `/etc/gshadow` can list more members than `/etc/group`, and `newgrp <group>` lets those in without a password. Trying it costs one command.
 - **Map entry points before concluding an exploit fails.** The same app answered on 443, 3552, and a vhost, but only the vhost proxied to the vulnerable backend on `127.0.0.1:6274`. A 404 from the wrong port looks identical to a patched target.
-- **A reverse proxy can move a trust boundary.** MCPJam's unauthenticated command endpoint is defensible on loopback. nginx publishing it is what turned a design assumption into a 9.8. Worth asking on every box: what is this service assuming about who can reach it?
+- **A reverse proxy can undo a safe setting.** The service only listened on `127.0.0.1`, but nginx passed a public name on to it. Worth asking on every box: who does this service think can reach it?
 - **`docker` group = root.** Mount the host filesystem into a container and `chroot`. On air-gapped targets, run `docker images` first, since `docker run` can't pull without egress.
 - **Read the certificate during recon.** A wildcard SAN means that subdomains exist, before a single request is fuzzed.
 
@@ -288,7 +285,7 @@ If this were a real network, I would advise the owner to:
 
 - Update MCPJam Inspector to 1.4.3 or later
 - Take `mcp.kobold.htb` off the public proxy, or put a login in front of it. A tool for developers should stay on loopback
-- Remove `ben` from the `docker` group, and treat everyone who stays in it as root
+- Remove `ben` from the `docker` group in `/etc/gshadow` too, and treat everyone who stays in it as root
 
 ---
 
@@ -331,5 +328,6 @@ docker run -v /:/mnt --rm -it mysql chroot /mnt sh
 ## References
 
 - [CVE-2026-23744, MCPJam Inspector unauthenticated RCE](https://nvd.nist.gov/vuln/detail/CVE-2026-23744)
+- [0xdf: Kobold, with the explanation of `/etc/gshadow`](https://0xdf.gitlab.io/2026/08/01/htb-kobold.html)
 - [Model Context Protocol specification](https://modelcontextprotocol.io)
 - [Docker daemon socket and the `docker` group](https://docs.docker.com/engine/security/)
