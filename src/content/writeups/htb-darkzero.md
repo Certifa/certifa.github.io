@@ -1,6 +1,6 @@
 ---
 title: "DarkZero"
-date: 2025-10-05
+date: 2025-11-21
 tags: [windows, active-directory, mssql, kerberos, CVE-2024-30088, unconstrained-delegation, dcsync, rubeus, privesc]
 difficulty: hard
 platform: HTB

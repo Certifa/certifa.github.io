@@ -1,6 +1,6 @@
 ---
 title: "Return"
-date: 2025-10-04
+date: 2025-11-21
 tags: [windows, active-directory, ldap, privesc, server-operators]
 difficulty: easy
 platform: HTB

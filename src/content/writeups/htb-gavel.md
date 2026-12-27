@@ -1,6 +1,6 @@
 ---
 title: "Gavel"
-date: 2025-10-12
+date: 2026-03-07
 tags: [linux, web, sqli, git-dumper, php, rce, yaml, suid, privesc]
 difficulty: medium
 platform: HTB

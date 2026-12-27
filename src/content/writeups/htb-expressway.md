@@ -1,6 +1,6 @@
 ---
 title: "Expressway"
-date: 2025-09-22
+date: 2026-03-07
 tags: [linux, ike, vpn, psk-crack, ssh, CVE-2025-32463, sudo, privesc]
 difficulty: easy
 platform: HTB
