@@ -75,7 +75,7 @@ export function mount(){
     }
   })
   document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target))toggle(false)})
-  nav.addEventListener('focusout',e=>{if(!nav.contains(e.relatedTarget))toggle(false)})
+  nav.addEventListener('focusout',e=>{if(e.relatedTarget&&!nav.contains(e.relatedTarget))toggle(false)})
 
   function setLarge(large){
     size.hidden=false

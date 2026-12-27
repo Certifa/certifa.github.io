@@ -55,7 +55,10 @@ const isActive = (href: string) => {
       }
     })
     nav.addEventListener('focusout',e=>{
-      if (!nav.contains(e.relatedTarget as Node | null)) setMenu(false)
+      // Safari does not focus a tapped link, so relatedTarget is null there.
+      // Closing on null hides the menu before the tap lands on the link.
+      const next = e.relatedTarget as Node | null
+      if (next && !nav.contains(next)) setMenu(false)
     })
     document.addEventListener('pointerdown',e=>{
       if (isOpen() && !nav.contains(e.target as Node)) setMenu(false)
