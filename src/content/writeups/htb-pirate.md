@@ -196,7 +196,7 @@ INFO: Querying computer: DC01.pirate.htb
 INFO: Done in 00M 13S
 ```
 
-Four computers, but two of them enumerate with no name. Those are the ones we cannot reach yet.
+Four computers, but two of them enumerate with no name. Those are the ones I could not reach yet.
 
 ![Domain Computers holds five principals. The two gMSAs render as Users rather than Computers, which is why they are easy to miss when scanning for computer objects.](/images/writeups/pirate/1.png)
 
@@ -274,7 +274,7 @@ WEB01 sits at `192.168.100.2`, reachable only from DC01. Pivot required.
 
 ### Why MS01$ can read the gMSA password
 
-`MS01$`'s default password gets us a valid Kerberos identity for that computer account. That identity is a member of a group with **ReadGMSAPassword** on `gMSA_ADFS_prod$`. gMSA passwords are readable to any principal explicitly authorised in the `msDS-GroupMSAMembership` attribute, and that authorisation here was scoped too broadly. NTLM is no use here: as the pre2k step showed, the DC refuses NTLM logons for this account with `STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT`. Kerberos does hand out a TGT, so we authenticate to LDAP with that.
+`MS01$`'s default password gives me a valid Kerberos identity for that computer account. That identity is a member of a group with **ReadGMSAPassword** on `gMSA_ADFS_prod$`. gMSA passwords are readable to any principal explicitly authorised in the `msDS-GroupMSAMembership` attribute, and that authorisation here was scoped too broadly. NTLM is no use here: as the pre2k step showed, the DC refuses NTLM logons for this account with `STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT`. Kerberos does hand out a TGT, so I authenticate to LDAP with that.
 
 ![Domain Secure Servers holds ReadGMSAPassword over both gMSAs. This is the edge the entire foothold rests on: MS01$ is in that group, so MS01$ can read the password.](/images/writeups/pirate/3.png)
 
@@ -295,7 +295,7 @@ LDAP  dc01.pirate.htb  389  DC01  Account: gMSA_ADCS_prod$  NTLM: aa831d274ee80c
 LDAP  dc01.pirate.htb  389  DC01  Account: gMSA_ADFS_prod$  NTLM: e819498ec29f595382df1eaf4fb42307  PrincipalsAllowedToReadPassword: Domain Secure Servers
 ```
 
-These rotate. The hash above is from this run; if you replay the box you will get a different one.
+These rotate. The hash above is from this run; a replay of the box gives a different one.
 
 `gMSA_ADFS_prod$` is a member of **Remote Management Users**, that's the WinRM path in.
 
@@ -357,7 +357,7 @@ WEB01 is now reachable directly. `nxc smb 192.168.100.2` shows that SMB signing 
 
 ### Why the relay works
 
-DC01 accepts NTLM over LDAPS without channel binding, so it can't tell that a login was relayed from another connection. That's the whole setup: coerce WEB01 into authenticating to us via PetitPotam (MS-EFSRPC), relay the NTLM auth to DC01's LDAPS, and use the resulting session, which has WEB01$'s machine identity, to write RBCD on WEB01 pointing at `MS01$` (already-known credentials from the pre2k step, so no need to spin up a fresh computer account). RBCD lets the trusted account request a service ticket to WEB01 impersonating anyone, including Administrator, without needing that account's actual credentials.
+DC01 accepts NTLM over LDAPS without channel binding, so it can't tell that a login was relayed from another connection. That's the whole setup: coerce WEB01 into authenticating to me via PetitPotam (MS-EFSRPC), relay the NTLM auth to DC01's LDAPS, and use the resulting session, which has WEB01$'s machine identity, to write RBCD on WEB01 pointing at `MS01$` (already-known credentials from the pre2k step, so no need to spin up a fresh computer account). RBCD lets the trusted account request a service ticket to WEB01 impersonating anyone, including Administrator, without needing that account's actual credentials.
 
 ### Relay WEB01 to LDAPS
 
@@ -374,7 +374,7 @@ impacket-ntlmrelayx -t ldaps://DC01.pirate.htb --delegate-access --escalate-user
 [*] Servers started, waiting for connections
 ```
 
-`--escalate-user` names `MS01$` as the account WEB01 will trust, rather than a freshly created one. `--remove-mic` is needed because the login starts out as SMB. An SMB client asks for signing, and LDAP would hold us to that. ntlmrelayx clears that request, and drops the Message Integrity Code (MIC) that would otherwise expose the change.
+`--escalate-user` names `MS01$` as the account WEB01 will trust, rather than a freshly created one. `--remove-mic` is needed because the login starts out as SMB. An SMB client asks for signing, and LDAP would hold me to that. ntlmrelayx clears that request, and drops the Message Integrity Code (MIC) that would otherwise expose the change.
 
 Trigger the coercion from the other terminal. `coerce_plus` tries each known vector
 rather than committing to one:
@@ -394,7 +394,7 @@ COERCE_PLUS  192.168.100.2  445  WEB01  VULNERABLE, PrinterBug
 COERCE_PLUS  192.168.100.2  445  WEB01  Exploit Success, spoolss\RpcRemoteFindFirstPrinterChangeNotificationEx
 ```
 
-`signing:False` on WEB01 stands out, but this step doesn't depend on it. Signing on WEB01 would matter if we relayed *to* its SMB service. Here WEB01 is only the source, and the target is LDAPS on DC01.
+`signing:False` on WEB01 stands out, but this step doesn't depend on it. Signing on WEB01 would matter if I relayed *to* its SMB service. Here WEB01 is only the source, and the target is LDAPS on DC01.
 
 MS-EFSRPC coerces WEB01's machine account into authenticating back to the listener,
 and the relay catches it:
@@ -605,9 +605,18 @@ nt authority\system
 - **`STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT` means the password is correct.** It's an account-type restriction on SMB, not a credential failure. Switch to Kerberos rather than assuming the password's wrong.
 - **For a relay, look at the protections on the target.** LDAPS without channel binding on DC01 made this work, not SMB signing on WEB01. The coerced machine only supplies the identity, and a computer account may write RBCD on its own object.
 - **`--remove-mic` is what makes SMB→LDAP relay survive MIC enforcement.** Without it, the signing request from the SMB client carries over and LDAP rejects the session, even when the server doesn't enforce signing.
-- **SPNs are attributes, not identities.** Kerberos resolves whatever object currently holds the SPN string. Moving one is a legitimate abuse primitive whenever `WriteSPN` is available on a target you don't already control.
+- **SPNs are attributes, not identities.** Kerberos resolves whatever object currently holds the SPN string. Moving one is a legitimate abuse primitive whenever `WriteSPN` is available on a target I don't already control.
 - **`-altservice` changes ticket service class client-side.** Constrained delegation scoped to `HTTP/target` doesn't stop the resulting ticket from being requested as `CIFS/target` if the KDC's delegation check doesn't independently validate the service type against intent.
 - **LSA secrets on a box with auto-logon configured = plaintext creds.** Always run `secretsdump` even after landing admin; auto-logon `DefaultPassword` entries are a common credential-reuse pivot.
+
+If this were a real network, I would advise the owner to:
+
+- Delete the computer accounts `MS01$` and `EXCH01$` if they are not in use, or reset their passwords
+- Let only the servers that need a gMSA read its password
+- Require LDAP signing and channel binding on the domain controller, which stops the relay
+- Take WriteSPN on DC01 and WEB01 away from `a.white_adm`, and the right to reset that account away from `a.white`
+- Turn off auto-logon on WEB01 and change the password that was stored there
+- Mark administrators as sensitive, so nobody can use delegation to act as them
 
 ---
 

@@ -257,6 +257,22 @@ The WebGL fields sit *behind* page copy. The exports set them at full strength, 
 
 Raising any of these back toward the export values reintroduces the problem. The fields also `display: none` under `prefers-reduced-motion`.
 
+## Writeup norm (2026-12-27, approved by Mike)
+
+A reader who does not know the box understands why each step comes next, and can repeat it. Reference: `htb-return.md`.
+
+1. **Why before how.** Above each important command: what I saw, and why I try this.
+2. **Mike's voice.** First person, plain full sentences. No "we", no "now you". Sentence-case headings, no em dashes.
+3. **Nothing invented.** Every claim comes from his notes, output or screenshots. If he no longer knows, say so or leave it out. His 2025 texts for Return and DarkZero are in commit `4446e3f`, `docs/writeups/htb/`.
+4. **Output as text.** Screenshots only for what has to be seen: a web page, BloodHound. Copy output exactly, blocks without a language scroll sideways.
+5. **Explain the flaw.** One short part per vulnerability: what goes wrong and why this works.
+6. **What did not work**, when there is evidence for it.
+7. **Headings that say something.** "Catch the login with netcat", not "Steps".
+8. **Useful ending.** Lessons, and how the owner fixes it.
+9. **Checked.** Commands, paths and addresses match the output. Technical claims have a source under References.
+
+Length is not a norm. `date` is the day it went public here, `summary` is one sentence of at most 90 characters. Only retired machines.
+
 ## Writeup Content System
 
 ### Frontmatter schema

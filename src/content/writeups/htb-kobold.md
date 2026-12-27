@@ -77,7 +77,7 @@ Port 3552 is a Golang HTTP server. Worth noting but not yet identified.
 
 ## Enumeration
 
-### Web - kobold.htb
+### A landing page for internal services
 
 ![Kobold Operations Suite landing page](/images/writeups/kobold/og.png)
 
@@ -103,7 +103,7 @@ ffuf -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt \
 | `mcp.kobold.htb` | 200 | MCPJam Inspector v1.4.2 |
 | `bin.kobold.htb` | 200 | PrivateBin 2.0.2 |
 
-### MCPJam Inspector - mcp.kobold.htb
+### MCPJam Inspector on mcp.kobold.htb
 
 ![MCPJam Inspector interface](/images/writeups/kobold/mcp.png)
 
@@ -134,7 +134,7 @@ Port 3552 serves the SvelteKit frontend only. The MCPJam backend listens on `127
 
 The backend is therefore never directly network-exposed. The nginx vhost is what makes an unauthenticated local API remotely reachable, a reverse proxy quietly widening a service's trust boundary.
 
-### PrivateBin - bin.kobold.htb
+### PrivateBin on bin.kobold.htb
 
 ![PrivateBin 2.0.2 on bin.kobold.htb](/images/writeups/kobold/bin.png)
 
@@ -191,7 +191,7 @@ export TERM=xterm
 
 ## Post-Exploitation
 
-### Arcane - ruled out
+### Arcane looked good and led nowhere
 
 ```bash
 ps aux | grep -i arcane
@@ -239,7 +239,7 @@ id
 
 ### Why it works
 
-The Docker daemon runs as root and its Unix socket is group-owned by `docker`. Anything you can ask the daemon to do, it does as root, including bind-mounting a host path into a container. Membership of `docker` is therefore equivalent to root; it is not a privilege boundary and was never designed as one.
+The Docker daemon runs as root and its Unix socket is group-owned by `docker`. Anything I ask the daemon to do, it does as root, including bind-mounting a host path into a container. Membership of `docker` is therefore equivalent to root; it is not a privilege boundary and was never designed as one.
 
 The container is just the delivery mechanism. Mounting `/` at `/mnt` and calling `chroot` makes the host's real filesystem the container process's root, and that process is uid 0. Every host-level permission check is bypassed because none of them are consulted. The kernel is asked by root, from a process whose namespace already contains the host's files.
 
@@ -282,7 +282,13 @@ id
 - **Map entry points before concluding an exploit fails.** The same app answered on 443, 3552, and a vhost, but only the vhost proxied to the vulnerable backend on `127.0.0.1:6274`. A 404 from the wrong port looks identical to a patched target.
 - **A reverse proxy can move a trust boundary.** MCPJam's unauthenticated command endpoint is defensible on loopback. nginx publishing it is what turned a design assumption into a 9.8. Worth asking on every box: what is this service assuming about who can reach it?
 - **`docker` group = root.** Mount the host filesystem into a container and `chroot`. On air-gapped targets, run `docker images` first, since `docker run` can't pull without egress.
-- **Read the certificate during recon.** A wildcard SAN is the operator telling you subdomains exist before you fuzz for them.
+- **Read the certificate during recon.** A wildcard SAN means that subdomains exist, before a single request is fuzzed.
+
+If this were a real network, I would advise the owner to:
+
+- Update MCPJam Inspector to 1.4.3 or later
+- Take `mcp.kobold.htb` off the public proxy, or put a login in front of it. A tool for developers should stay on loopback
+- Remove `ben` from the `docker` group, and treat everyone who stays in it as root
 
 ---
 
