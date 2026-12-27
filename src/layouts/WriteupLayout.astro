@@ -124,7 +124,8 @@ const card = ogCard(entry.slug);
       </ol>
     </nav>
 
-    <article class="article" id="wuBody"><slot /></article>
+    {/* Cloudflare reads user@host in commands as an email address and hides it. */}
+    <article class="article" id="wuBody"><!--email_off--><slot /><!--/email_off--></article>
   </div>
 
   {related.length > 0 && (
@@ -222,7 +223,7 @@ const card = ogCard(entry.slug);
   .copybtn:hover { color: #fff; border-color: #444; }
   .copybtn.done { color: var(--easy); border-color: rgba(74,222,128,.4); }
 
-  .article img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #0d0d0d; margin: 20px 0; }
+  .article img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #0d0d0d; margin: 20px 0; }
 
   .article blockquote { margin: 18px 0; padding: 12px 18px; border-left: 2px solid var(--accent); background: #0f0f0f; border-radius: 0 8px 8px 0; }
   .article blockquote p { margin: 0; color: var(--muted); font-size: 15px; }
@@ -279,7 +280,18 @@ const card = ogCard(entry.slug);
   /* github-dark comments are 4.0:1 on this background. */
   .article .astro-code span[style*="#6A737D" i]{color:#8b949e!important}
   .article pre.astro-code{max-width:100%;font-size:.8em;padding-top:44px;overscroll-behavior-x:contain}
-  .article img{height:auto}
+  /* Blocks without a language are tool output: keep the columns, scroll sideways. Commands still wrap. */
+  .article pre.astro-code[data-language=plaintext]{white-space:pre!important;overflow-wrap:normal!important}
+  .article hr{border:0;border-top:1px solid var(--line);margin:42px 0}
+  .article img{width:auto;height:auto}
+  .article .zoom{display:block;width:fit-content;max-width:100%;margin:20px 0;border-radius:10px;cursor:zoom-in}
+  .article .zoom img{margin:0}
+  .article .zoom:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+  .zoomed{margin:auto;padding:0;max-width:100vw;max-height:100dvh;overflow:auto;overscroll-behavior:contain;border:0;background:#0d0d0d;cursor:zoom-out}
+  .zoomed::backdrop{background:#050505ed}
+  .zoomed img{display:block;max-width:none}
+  .zoomed button{position:fixed;right:14px;top:14px;min-height:44px;padding:0 16px;font:500 14px var(--sans);color:#eee;background:#141417;border:1px solid #3a3a40;border-radius:10px;cursor:pointer}
+  .zoomed button:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
   .toc{top:83px;max-height:calc(100svh - 110px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#37373d transparent}
   .toc li a{overflow-wrap:anywhere}
   @media(max-width:980px){

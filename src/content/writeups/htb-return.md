@@ -5,6 +5,7 @@ tags: [windows, active-directory, ldap, privesc, server-operators]
 difficulty: easy
 platform: HTB
 description: "LDAP credential capture from a printer web panel, followed by Server Operators privilege escalation via service binary path modification."
+summary: "A printer panel gives up its LDAP password, and Server Operators does the rest"
 featured: true
 scene: printer
 chain: ["Printer panel", "LDAP creds", "Server Operators", "Service path", "SYSTEM"]

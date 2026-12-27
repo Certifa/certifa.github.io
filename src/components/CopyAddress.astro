@@ -33,7 +33,9 @@
 <style>
   .copy-mail{border:1px solid #303036;background:#141417;border-radius:10px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;color:#bbbcc5;position:relative;transition:border-color .22s}
   .copy-mail:hover{color:white;border-color:#777881}
-  .copy-mail span:not(:empty){position:absolute;bottom:calc(100% + 7px);right:0;font-size:12px;letter-spacing:0;border:1px solid #343438;background:#141415;padding:5px 9px;border-radius:6px;white-space:nowrap}
+  /* Out of the grid even while empty, or it takes a row and lifts the icon. */
+  .copy-mail span{position:absolute}
+  .copy-mail span:not(:empty){bottom:calc(100% + 7px);right:0;font-size:12px;letter-spacing:0;border:1px solid #343438;background:#141415;padding:5px 9px;border-radius:6px;white-space:nowrap}
   .tick,.success .sheets{display:none}
   .success .tick{display:block;color:var(--ice)}
   .copy-mail{flex:none}

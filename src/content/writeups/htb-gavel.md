@@ -5,6 +5,7 @@ tags: [linux, web, sqli, git-dumper, php, rce, yaml, suid, privesc]
 difficulty: medium
 platform: HTB
 description: "Linux web box: exposed .git repo leaks PHP source revealing a SQLi, admin panel RCE via PHP rule engine, then privesc by abusing a root-run auction daemon that executes YAML-defined PHP rules."
+summary: "An exposed .git repo reveals a SQL injection, and root’s auction daemon runs my PHP"
 featured: false
 scene: gavel
 chain: [".git leak", "SQLi", "Rule engine RCE", "Auction daemon", "root"]

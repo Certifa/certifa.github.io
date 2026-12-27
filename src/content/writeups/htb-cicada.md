@@ -1,10 +1,11 @@
 ---
 title: "Cicada"
-date: 2025-10-03
+date: 2026-03-07
 tags: [windows, active-directory, smb, password-spray, SeBackupPrivilege, pass-the-hash]
 difficulty: easy
 platform: HTB
 description: "Beginner-friendly Windows AD box: anonymous SMB enumeration leads to default credentials, password spraying finds a foothold, and SeBackupPrivilege escalates to Administrator via SAM dump."
+summary: "A default password on an open HR share grows into SeBackupPrivilege and the SAM hashes"
 featured: false
 scene: cicada
 chain: ["Anonymous SMB", "Default creds", "Password spray", "SeBackupPrivilege", "Administrator"]

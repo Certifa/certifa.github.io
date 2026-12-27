@@ -5,6 +5,7 @@ tags: [windows, active-directory, pre2k, gmsa, kerberos, ntlm-relay, rbcd, const
 difficulty: hard
 platform: HTB
 description: "Pre-Windows 2000 computer accounts leak a gMSA hash over Kerberos, landing WinRM on the DC. Coerced NTLM relayed to LDAPS without channel binding configures RBCD for Administrator on WEB01, then an SPN moved onto the DC turns constrained delegation into Domain Admin."
+summary: "A guessable computer account, a relayed login and a moved SPN end in Domain Admin"
 featured: true
 scene: ship
 chain: ["Pre2K accounts", "gMSA hash", "WinRM on DC", "RBCD", "Domain Admin"]
@@ -271,13 +272,13 @@ WEB01 sits at `192.168.100.2`, reachable only from DC01. Pivot required.
 
 ## Foothold → gMSA hash via Pre2K + ReadGMSAPassword
 
-### Why it's vulnerable
+### Why MS01$ can read the gMSA password
 
 `MS01$`'s default password gets us a valid Kerberos identity for that computer account. That identity is a member of a group with **ReadGMSAPassword** on `gMSA_ADFS_prod$`. gMSA passwords are readable to any principal explicitly authorised in the `msDS-GroupMSAMembership` attribute, and that authorisation here was scoped too broadly. NTLM is no use here: as the pre2k step showed, the DC refuses NTLM logons for this account with `STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT`. Kerberos does hand out a TGT, so we authenticate to LDAP with that.
 
 ![Domain Secure Servers holds ReadGMSAPassword over both gMSAs. This is the edge the entire foothold rests on: MS01$ is in that group, so MS01$ can read the password.](/images/writeups/pirate/3.png)
 
-### Steps
+### Read the hash and land on DC01
 
 ```bash
 impacket-getTGT 'pirate.htb/MS01$:ms01'
@@ -354,11 +355,11 @@ WEB01 is now reachable directly. `nxc smb 192.168.100.2` shows that SMB signing 
 
 ## Privilege Escalation → NTLM Relay to RBCD → S4U2Proxy
 
-### Why it works
+### Why the relay works
 
 DC01 accepts NTLM over LDAPS without channel binding, so it can't tell that a login was relayed from another connection. That's the whole setup: coerce WEB01 into authenticating to us via PetitPotam (MS-EFSRPC), relay the NTLM auth to DC01's LDAPS, and use the resulting session, which has WEB01$'s machine identity, to write RBCD on WEB01 pointing at `MS01$` (already-known credentials from the pre2k step, so no need to spin up a fresh computer account). RBCD lets the trusted account request a service ticket to WEB01 impersonating anyone, including Administrator, without needing that account's actual credentials.
 
-### Steps
+### Relay WEB01 to LDAPS
 
 Start the relay:
 
@@ -442,7 +443,7 @@ Administrator on WEB01. `user.txt` is at `C:\Users\a.white\Desktop\user.txt`.
 
 ## Root → SPN-Jacking Constrained Delegation
 
-### Why it works
+### Why moving an SPN works
 
 `secretsdump` against WEB01 pulls LSA secrets, including a `DefaultPassword` entry. `a.white` was configured for auto-logon, and Windows stores that password in the registry in plaintext:
 
@@ -494,7 +495,7 @@ The second row is the RBCD write from the relay step, still in place.
 
 `a.white_adm` can S4U-impersonate to `HTTP/WEB01.pirate.htb`, but that's scoped to WEB01, which is already owned. The account also holds **WriteSPN** on both DC01 and WEB01. SPNs are just attributes on an object; Kerberos resolves a service ticket request by looking up which object currently holds the matching SPN, not by any inherent binding to the object type. Move the SPN string to DC01, and a ticket requested for that SPN gets encrypted with DC01's key instead of WEB01's.
 
-### Steps
+### Move the SPN and request the ticket
 
 Confirm the DN before writing to it, since the LDIF has to name it exactly:
 

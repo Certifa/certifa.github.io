@@ -24,7 +24,7 @@ const count = library.length === 9 ? 'Nine' : String(library.length)
           const os=data.tags.find(tag=>['windows','linux'].includes(tag.toLowerCase()))
           return <a class="star" href={'/writeups/'+slug+'/'} style={'--x:'+x+'%;--y:'+y+'%'} aria-label={'Read '+data.title+' writeup, '+data.difficulty+(os?', '+os:'')}>
             <span class="portrait">
-              <img src={'/og-avatars/'+slug.replace(/^htb-/,'')+'.png'} alt="" loading="lazy" decoding="async" width="62" height="62" />
+              <img src={'/og-avatars/'+slug.replace(/^htb-/,'')+'.webp'} alt="" loading="lazy" decoding="async" width="62" height="62" />
             </span>
             <span class="star-name">{data.title}<svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13 13 3M4 3h9v9"/></svg></span>
             <span class="star-info">{data.difficulty}{os && ' · '+os}</span>

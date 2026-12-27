@@ -92,6 +92,25 @@ export function mount(){
     if(top!==null)window.scrollTo({top,behavior:'instant'})
     update()
   }
+  // Screenshots open at full size in a dialog. Without JavaScript the link opens the file.
+  article.addEventListener('click',e=>{
+    const link=e.target.closest('.zoom')
+    if(!link||e.ctrlKey||e.metaKey||e.shiftKey)return
+    e.preventDefault()
+    const box=document.createElement('dialog')
+    const close=document.createElement('button')
+    const image=new Image()
+    box.className='zoomed'
+    close.textContent='Close'
+    image.src=link.href
+    image.alt=link.firstElementChild.alt
+    box.setAttribute('aria-label',image.alt||'Screenshot')
+    box.append(close,image)
+    box.onclick=()=>box.close()
+    box.onclose=()=>box.remove()
+    document.body.append(box)
+    box.showModal()
+  })
   let current=-2,lastPercent=-1,timer,frame
   function range(){
     const rect=article.getBoundingClientRect()

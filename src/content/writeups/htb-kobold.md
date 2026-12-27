@@ -1,10 +1,11 @@
 ---
 title: "Kobold"
-date: 2026-03-15
+date: 2026-08-01
 tags: [linux, web, subdomain-enumeration, MCP, CVE-2026-23744, docker, privesc]
 difficulty: easy
 platform: HTB
 description: "A wildcard TLS certificate leaks a subdomain running MCPJam Inspector v1.4.2, whose /api/mcp/connect endpoint executes attacker-supplied commands with no authentication. Privesc via docker group membership: newgrp to get docker working, then a container mount of the host filesystem to root."
+summary: "An MCP inspector that runs any command without a login, then root through Docker"
 featured: true
 scene: lantern
 chain: ["TLS cert", "Subdomain", "MCPJam RCE", "docker group", "root"]
@@ -244,7 +245,7 @@ The container is just the delivery mechanism. Mounting `/` at `/mnt` and calling
 
 The catch on this box is the session. `docker` commands returned permission denied, even though `ben` is in the group. `newgrp docker` fixed it: it starts a new shell with `docker` as the active group, with no logout and no re-login.
 
-### Steps
+### Mount the host and take root
 
 ```bash
 # docker commands return permission denied until this

@@ -61,7 +61,7 @@ const groups = [
           return <li class="entry" data-os={os.toLowerCase()} data-diff={data.difficulty} data-title={data.title} data-minutes={duration} data-filter={searchText(data)}>
             <div class="picture" aria-hidden="true">
               {data.scene && <canvas class="illustration" data-scene={data.scene}></canvas>}
-              <img src={'/og-avatars/'+art+'.png'} width="48" height="48" alt="" loading="lazy" />
+              <img src={'/og-avatars/'+art+'.webp'} width="48" height="48" alt="" loading="lazy" />
             </div>
             <div class="title">
               <h2><a href={href}>{data.title}</a></h2>
@@ -72,7 +72,7 @@ const groups = [
             <time datetime={data.date.toISOString()}>{dates.format(data.date)}</time>
             <span class="duration"><Glyph name="clock" />{duration} min</span>
             <button type="button" class="bookmark" data-bookmark={href} aria-label={'Save '+data.title} aria-pressed="false" hidden><Glyph name="save" /></button>
-            <p class="summary">{data.description}</p>
+            <p class="summary">{data.summary}</p>
           </li>
         })}
       </ul>

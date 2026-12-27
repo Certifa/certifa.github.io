@@ -8,13 +8,21 @@ import { visit } from 'unist-util-visit';
 const screenshots = () => async (tree) => {
   const images = [];
   visit(tree, 'element', (node) => {
-    if (node.tagName === 'img' && node.properties.src?.startsWith('/images/')) images.push(node.properties);
+    if (node.tagName === 'img' && node.properties.src?.startsWith('/images/')) images.push(node);
   });
-  for (const img of images) {
+  for (const node of images) {
+    const img = node.properties;
     const webp = img.src.replace(/\.png$/, '.webp');
     const size = await sharp('public' + decodeURI(webp)).metadata().catch(() => null);
     if (size) Object.assign(img, { src: webp, width: size.width, height: size.height });
     img.decoding = 'async';
+    img.loading = 'lazy';
+    // Wide enough to shrink on a phone: link to the full size (reader.js opens it in place).
+    if (size?.width > 340) {
+      node.children = [{ type: 'element', tagName: 'img', properties: { ...img }, children: [] }];
+      node.tagName = 'a';
+      node.properties = { className: ['zoom'], href: img.src };
+    }
   }
 };
 

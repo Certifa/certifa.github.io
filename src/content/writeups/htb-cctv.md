@@ -1,10 +1,11 @@
 ---
 title: "CCTV"
-date: 2026-03-07
+date: 2026-08-01
 tags: [linux, web, zoneminder, sqli, CVE-2024-51482, motioneye, CVE-2025-60787, ssh-tunneling, command-injection]
 difficulty: easy
 platform: HTB
 description: "Default credentials on an exposed ZoneMinder console lead to a blind SQL injection (CVE-2024-51482) that dumps a crackable hash for SSH. Root comes from a loopback-bound motionEye reached over an SSH tunnel, where a filename field is passed unsanitised to a Motion daemon running as root (CVE-2025-60787)."
+summary: "Blind SQL injection in ZoneMinder, then a motionEye filename field that runs as root"
 featured: true
 scene: camera
 chain: ["Default creds", "Blind SQLi", "SSH", "motionEye", "root"]
@@ -254,7 +255,7 @@ Two things turn that into root. First, the only validation on the field is clien
 
 The pattern is worth naming: a value crosses from a configuration UI into a daemon's config file and then into a shell expansion, and the check that was supposed to stop it lives on the wrong side of the trust boundary.
 
-### Steps
+### Put a command in the filename
 
 **1.** With motionEye open at `http://127.0.0.1:9765`, disable the client-side validator from the browser console:
 

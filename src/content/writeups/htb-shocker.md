@@ -5,6 +5,7 @@ tags: [linux, web, cgi, shellshock, cve-2014-6271, sudo, gtfobins, privesc]
 difficulty: easy
 platform: HTB
 description: "A CGI shell script backed by a vulnerable Bash lets a crafted HTTP header trigger Shellshock (CVE-2014-6271) for RCE. Privesc via a passwordless sudo rule on perl, one GTFOBins command to root."
+summary: "Shellshock through a CGI script, then one sudo rule on perl to root"
 featured: true
 scene: bolt
 chain: ["CGI script", "Shellshock", "Shell", "sudo perl", "root"]
